@@ -233,7 +233,7 @@ def _badge_no_apostable(ap: dict) -> str:
 
 def _html_referencia(refs: list) -> str:
     """
-    Fila "📊 REFERENCIA (no recomendada)" con Doble Oportunidad, DNB y
+    Fila "📊 Otras lecturas (menos de 80%)" con Doble Oportunidad, DNB y
     Clasifica (ver liga_mx_algoritmo.referencia_resultado()): % ya
     calibrado, aunque no pase el umbral. Decisión explícita del usuario:
     se muestran aparte, no entran al parlay y no se guardan.
@@ -248,7 +248,7 @@ def _html_referencia(refs: list) -> str:
     )
     return (f'<div style="font-size:0.66rem;color:#8fbfa0;margin:0.4rem 0 0.2rem;padding:0.4rem 0.6rem;'
             f'border:1px dashed #1f4a2e;border-radius:8px;line-height:1.7">'
-            f'<span style="font-size:0.55rem;letter-spacing:2px;color:#6b9b7d">📊 REFERENCIA · NO RECOMENDADA</span><br>'
+            f'<span style="font-size:0.55rem;letter-spacing:2px;color:#6b9b7d">📊 OTRAS LECTURAS · MENOS DE 80%</span><br>'
             f'{items}</div>')
 
 if "historial_apuestas_sesion" not in st.session_state:
