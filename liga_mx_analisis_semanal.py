@@ -343,7 +343,7 @@ def analizar_jornada(jornada: int, url: str = None, key: str = None,
                                       mercados_suspendidos=retro["mercados_suspendidos"],
                                       cuotas=cuota["cuotas"] if cuota else None,
                                       cuotas_totales=cuota["cuotas_totales"] if cuota else None,
-                                      tablas_calibracion=retro["tablas_calibracion"])
+                                      tablas_calibracion=retro["tablas_calibracion"], jornada=jrn)
             altas = [s for s in sugs if s["nivel"] == "ALTA"]
             resumen["partidos_analizados"] += 1
             _log(f"  {local} vs {visit} ({r['arbitro']}): {r['prob_home']:.1f}% / {r['prob_draw']:.1f}% / "

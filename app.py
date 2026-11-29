@@ -536,7 +536,7 @@ if partidos_hoy_global:
             sugs_hoy = analizar_apuestas(local, visit, r_hoy, mercados_suspendidos=_mercados_suspendidos_cached(),
                                           cuotas=_cuota_partido(local, visit),
                                           cuotas_totales=_cuotas_totales_partido(local, visit),
-                                          tablas_calibracion=_tablas_calibracion_cached())
+                                          tablas_calibracion=_tablas_calibracion_cached(), jornada=jornada)
             _registrar_apuestas_sesion(local, visit, jornada, sugs_hoy, r=r_hoy, resultado_real=None)
             sugs_alta_hoy = [s for s in sugs_hoy if s["nivel"] == "ALTA"]
             if not sugs_alta_hoy:
@@ -820,7 +820,7 @@ with tab_pred:
             sugs = analizar_apuestas(local, visit, r, mercados_suspendidos=_mercados_suspendidos_cached(),
                                       cuotas=_cuota_partido(local, visit),
                                       cuotas_totales=_cuotas_totales_partido(local, visit),
-                                      tablas_calibracion=_tablas_calibracion_cached())
+                                      tablas_calibracion=_tablas_calibracion_cached(), jornada=jornada)
             _registrar_apuestas_sesion(local, visit, jornada, sugs, r=r, resultado_real=resultado_real)
             if sugs:
                 st.markdown('<div style="font-family:\'Bebas Neue\',sans-serif;font-size:1.3rem;'

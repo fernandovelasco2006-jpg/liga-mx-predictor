@@ -19,6 +19,7 @@ from liga_mx_predictor_skeleton import (
     FUERZA_ATAQUE_LOCAL, FUERZA_ATAQUE_VISITA, FUERZA_DEFENSA_LOCAL, FUERZA_DEFENSA_VISITA,
     DATOS_REALES_LIGAMX,
     JORNADAS_FASE_REGULAR, es_liguilla, buscar_partido, horario_partido, datos_reales_partido,
+    serie_ida_vuelta,
 )
 from liga_mx_elo_update import (
     actualizar_elo, actualizar_fuerza_ataque_defensa,
@@ -1486,6 +1487,13 @@ def simular_partido(home_team: str, away_team: str, n: int = 10_000_000,
     top5_idx = np.argsort(pesos_por_clave)[::-1][:5]
     top5 = [((int(idx // 21), int(idx % 21)), round(float(pesos_por_clave[idx]), 0))
             for idx in top5_idx if pesos_por_clave[idx] > 0]
+    # Distribución de la diferencia de goles (local - visita), ya con
+    # Dixon-Coles: la usa prob_clasifica() para sumar el global de la ida.
+    _idx = np.arange(21 * 21)
+    _dif = np.bincount(_idx // 21 - _idx % 21 + 20, weights=pesos_por_clave, minlength=41)
+    _tot = float(_dif.sum()) or 1.0
+    prob_dif = {int(d - 20): float(p) / _tot for d, p in enumerate(_dif) if p > 0}
+    del _idx, _dif
     del goles_h_clip, goles_a_clip, claves, pesos_por_clave, top5_idx
 
     # -- Hándicap Asiático — probabilidad de cobertura por margen ------
@@ -1540,6 +1548,7 @@ def simular_partido(home_team: str, away_team: str, n: int = 10_000_000,
         "goles_home": float(np.average(goles_h, weights=pesos_dc)), "goles_away": float(np.average(goles_a, weights=pesos_dc)),
         "lam_home": round(lam_h, 3), "lam_away": round(lam_a, 3),
         "top5": top5,
+        "prob_dif": prob_dif,
         "prob_hcap_home_m10": prob_hcap_home_m10, "prob_hcap_home_m20": prob_hcap_home_m20,
         "prob_hcap_away_m10": prob_hcap_away_m10, "prob_hcap_away_m20": prob_hcap_away_m20,
         "prob_over05": prob_over05, "prob_over15": prob_over15,
@@ -1626,9 +1635,34 @@ def _umbral_dinamico(home_team: str, away_team: str) -> float:
 # deduplicar por categoría: se muestran TODAS las líneas que cumplen el
 # umbral (ej. Over 0.5 + Over 1.5 + Over 2.5 a la vez, si las 3 pasan).
 # -------------------------------------------------------------------------
+def prob_clasifica(r: dict, serie: dict) -> tuple:
+    """
+    (% que avanza el local de la vuelta, % que avanza el visitante),
+    sumando el marcador de la ida (serie = skeleton.serie_ida_vuelta())
+    a la distribución de diferencia de goles simulada para la vuelta
+    (r["prob_dif"]). Global empatado: en cuartos y semis avanza el local
+    de la vuelta (mejor sembrado); en la final, tiempos extra y penales
+    como volado 50/50, igual que _jugar_serie_ida_vuelta().
+    None si r no trae prob_dif (simulación vieja en caché).
+    """
+    dist = r.get("prob_dif")
+    if not dist or not serie:
+        return None
+    ventaja = serie["ida_local"] - serie["ida_visit"]
+    gana_local = sum(p for d, p in dist.items() if d + ventaja > 0)
+    empate = sum(p for d, p in dist.items() if d + ventaja == 0)
+    gana_visit = sum(p for d, p in dist.items() if d + ventaja < 0)
+    if serie["es_final"]:
+        gana_local += empate / 2
+        gana_visit += empate / 2
+    else:
+        gana_local += empate
+    return gana_local * 100, gana_visit * 100
+
+
 def analizar_apuestas(home_team: str, away_team: str, r: dict, mercados_suspendidos: frozenset = frozenset(),
                        cuotas: dict = None, cuotas_totales: list = None,
-                       tablas_calibracion: dict = None) -> list:
+                       tablas_calibracion: dict = None, jornada: int = None) -> list:
     """
     Devuelve TODOS los mercados cuya probabilidad, según las simulaciones,
     llega o supera el umbral dinámico calculado por _umbral_dinamico()
@@ -1785,6 +1819,19 @@ def analizar_apuestas(home_team: str, away_team: str, r: dict, mercados_suspendi
             ap("Empate Sin Apuesta", f"✅ Gana {away_team} (DNB)", conf_dnb_away,
                f"{pb:.1f}% vs {pa:.1f}% · empate ({pd_:.1f}%) reembolsa el stake")
 
+    # 3b. Clasifica (solo partidos de VUELTA de Liguilla con la ida ya
+    # jugada; requiere `jornada`): quién avanza en el global. Mismo
+    # umbral dinámico y misma calibración por mercado que el resto.
+    serie = serie_ida_vuelta(home_team, away_team, jornada) if jornada is not None else None
+    pc = prob_clasifica(r, serie) if serie else None
+    if pc:
+        ida = f"ida {away_team} {serie['ida_visit']}-{serie['ida_local']} {home_team}"
+        desempate = ("global empatado: tiempos extra y penales" if serie["es_final"]
+                     else f"global empatado: avanza {home_team} (mejor sembrado)")
+        for equipo, conf in ((home_team, pc[0]), (away_team, pc[1])):
+            if _calibrar("Clasifica", conf) >= UMBRAL_RECOMENDACION:
+                ap("Clasifica", f"✅ Clasifica {equipo}", min(conf, 99.9), f"{ida} · {desempate}")
+
     # 4. Hándicap Asiático — el favorito debe ganar por 2+ (-1.0) o 3+ (-2.0)
     if _calibrar("Hándicap Asiático", r["prob_hcap_home_m10"]) >= UMBRAL_RECOMENDACION:
         ap("Hándicap Asiático", f"✅ {home_team} -1.0 (gana por 2+)", r["prob_hcap_home_m10"],
@@ -1931,7 +1978,8 @@ def armar_parlay(sugerencias: list) -> dict:
     producción (parlay real: "Gana Cruz Azul (DNB) + Gana Cruz Azul +
     Over 2.5").
     """
-    MERCADOS_MISMO_RESULTADO = {"Resultado (1X2)", "Doble Oportunidad", "Empate Sin Apuesta", "Hándicap Asiático"}
+    MERCADOS_MISMO_RESULTADO = {"Resultado (1X2)", "Doble Oportunidad", "Empate Sin Apuesta", "Hándicap Asiático",
+                                "Clasifica"}
 
     altas = [a for a in sugerencias if a["nivel"] == "ALTA"]
     if len(altas) < 2:
@@ -2214,7 +2262,7 @@ def simular_jornada_completa(jornada: int = None, n: int = 2_000_000,
         apuestas = analizar_apuestas(local, visit, r, mercados_suspendidos=mercados_suspendidos,
                                       cuotas=cuotas_partido.get("cuotas"),
                                       cuotas_totales=cuotas_partido.get("cuotas_totales"),
-                                      tablas_calibracion=tablas_calibracion)
+                                      tablas_calibracion=tablas_calibracion, jornada=jornada)
         parlay = armar_parlay(apuestas)
         resultados.append({
             "local": local, "visitante": visit, "jornada": jornada,

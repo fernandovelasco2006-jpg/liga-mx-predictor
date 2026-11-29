@@ -7,7 +7,7 @@ proyecto de Supabase separado, para no mezclar datos.
 import requests
 from datetime import datetime, timezone, timedelta
 from liga_mx_predictor_skeleton import (DATOS_REALES_LIGAMX, HORARIOS_PARTIDO, buscar_partido,
-                                        horario_partido, datos_reales_partido)
+                                        horario_partido, datos_reales_partido, clasificado_serie)
 
 # Import opcional — liga_mx_algoritmo.py importa cosas del skeleton pero
 # no de este módulo, así que no hay dependencia circular real; se deja
@@ -316,6 +316,23 @@ def evaluar_acierto(apuesta: dict, local: str, visit: str, gh: int, ga: int,
     mercado = apuesta["mercado"]
     sel = apuesta["seleccion"].replace("✅ ", "")
     goles_totales = gh + ga
+
+    if mercado == "Clasifica":
+        # Partido de vuelta de Liguilla: se juzga con el global (ida +
+        # esta vuelta). Final con global empatado → None (se definió en
+        # tiempos extra/penales, que no están en PARTIDOS).
+        try:
+            jornada = int(apuesta.get("jornada"))
+        except (TypeError, ValueError):
+            return None
+        avanza = clasificado_serie(local, visit, jornada, gh, ga)
+        if avanza is None:
+            return None
+        if sel == f"Clasifica {local}":
+            return avanza == local
+        if sel == f"Clasifica {visit}":
+            return avanza == visit
+        return None
 
     if mercado == "Resultado (1X2)":
         if f"Gana {local}" in sel:
@@ -973,7 +990,7 @@ def _isotonic_fit(pares: list, pesos: list = None) -> list:
 # Tarjetas y Córners no dependen del motor de goles y conservan todo su
 # historial.
 MERCADOS_MOTOR_GOLES = frozenset({"Resultado (1X2)", "Doble Oportunidad", "Empate Sin Apuesta",
-                                  "Hándicap Asiático", "Total Goles", "Ambos Marcan"})
+                                  "Hándicap Asiático", "Total Goles", "Ambos Marcan", "Clasifica"})
 
 
 def _jornada_int(fila):
