@@ -225,10 +225,10 @@ PARTIDOS = [
     ('Monterrey', 'America', 18, 'Estadio BBVA', None, 'Victor Alfonso Caceres Hernandez'),
     ('Pachuca', 'Guadalajara', 18, 'Estadio Hidalgo', None, 'Fernando Hernandez Gomez'),
     ('Leon', 'Cruz Azul', 18, 'Estadio Nou Camp', None, 'Cesar Arturo Ramos Palazuelos'),
-    ('Atlas', 'Toluca', 19, 'Estadio Jalisco', None, None),
-    ('America', 'Monterrey', 19, 'Estadio Banorte', None, None),
-    ('Guadalajara', 'Pachuca', 19, 'Estadio Akron', None, None),
-    ('Cruz Azul', 'Leon', 19, 'Estadio Banorte', None, None),
+    ('Atlas', 'Toluca', 19, 'Estadio Jalisco', None, 'Jesus Rafael Lopez Valle'),
+    ('America', 'Monterrey', 19, 'Estadio Banorte', None, 'Luis Enrique Santander Aguirre'),
+    ('Guadalajara', 'Pachuca', 19, 'Estadio Akron', None, 'Daniel Quintero Huitron'),
+    ('Cruz Azul', 'Leon', 19, 'Estadio Banorte', None, 'Adonai Escobedo Gonzalez'),
 ]
 
 # ─────────────────────────────────────────────────────────────────────────
@@ -395,8 +395,8 @@ HORARIOS_PARTIDO = {
     ('Pachuca', 'Guadalajara', 18): '2026-11-26 19:00',
     ('Leon', 'Cruz Azul', 18): '2026-11-26 21:10',
     ('Atlas', 'Toluca', 19): '2026-11-28 19:00',
-    ('America', 'Monterrey', 19): '2026-11-28 21:00',
-    ('Guadalajara', 'Pachuca', 19): '2026-11-29 19:00',
+    ('America', 'Monterrey', 19): '2026-11-28 21:10',
+    ('Guadalajara', 'Pachuca', 19): '2026-11-29 19:07',
     ('Cruz Azul', 'Leon', 19): '2026-11-29 21:00',
 }
 
