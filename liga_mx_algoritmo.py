@@ -1957,6 +1957,58 @@ def analizar_apuestas(home_team: str, away_team: str, r: dict, mercados_suspendi
 
 
 # -------------------------------------------------------------------------
+# referencia_resultado() — decisión explícita del usuario (2026-11-28):
+# Doble Oportunidad, Empate Sin Apuesta y Clasifica se muestran SIEMPRE
+# como referencia, con su % ya calibrado, aunque no pasen el umbral. NO
+# son recomendaciones: no tienen nivel "ALTA", no entran a ningún
+# parlay y no se guardan en Supabase (guardar_apuestas() solo toma
+# nivel ALTA). La calibración del backtest dice que DO/DNB al "85%"
+# pegan ~75-77%, por eso no se baja el umbral para ellos.
+# -------------------------------------------------------------------------
+def referencia_resultado(home_team: str, away_team: str, r: dict, tablas_calibracion: dict = None,
+                         jornada: int = None, recomendadas: list = None) -> list:
+    """
+    Lista de {"mercado", "seleccion", "confianza" (calibrada),
+    "confianza_cruda", "nivel": "REFERENCIA"} con la mejor selección de
+    Doble Oportunidad, de Empate Sin Apuesta y (en vueltas de Liguilla
+    con ida jugada) de Clasifica. Omite los mercados que ya vienen en
+    `recomendadas` (salida de analizar_apuestas()) para no repetirlos.
+    """
+    tablas_calibracion = tablas_calibracion or {}
+
+    def _cal(mercado, conf):
+        if not tablas_calibracion:
+            return conf
+        return aplicar_calibracion(mercado, conf, tablas_calibracion)
+
+    pa, pd_, pb = r["prob_home"], r["prob_draw"], r["prob_away"]
+    candidatos = [
+        ("Doble Oportunidad", max(
+            (min(pa + pd_, 99), f"{home_team} o Empate (1X)"),
+            (min(pb + pd_, 99), f"{away_team} o Empate (X2)"))),
+    ]
+    if pa + pb > 0:
+        candidatos.append(("Empate Sin Apuesta", max(
+            (pa / (pa + pb) * 100, f"Gana {home_team} (DNB)"),
+            (pb / (pa + pb) * 100, f"Gana {away_team} (DNB)"))))
+    serie = serie_ida_vuelta(home_team, away_team, jornada) if jornada is not None else None
+    pc = prob_clasifica(r, serie) if serie else None
+    if pc:
+        candidatos.append(("Clasifica", max((pc[0], f"Clasifica {home_team}"),
+                                            (pc[1], f"Clasifica {away_team}"))))
+
+    ya = {a["mercado"] for a in (recomendadas or [])}
+    salida = []
+    for mercado, (cruda, seleccion) in candidatos:
+        if mercado in ya:
+            continue
+        salida.append({"mercado": mercado, "seleccion": seleccion,
+                       "confianza": round(_cal(mercado, cruda), 1),
+                       "confianza_cruda": round(cruda, 1), "nivel": "REFERENCIA"})
+    return salida
+
+
+# -------------------------------------------------------------------------
 # armar_parlay() — mismo criterio que el Mundial: solo apuestas ALTA,
 # máximo una por categoría (Resultado/Doble Oportunidad, Goles, Tarjetas,
 # Córners, Ambos Marcan), probabilidad combinada = producto de confianzas.
@@ -2269,6 +2321,8 @@ def simular_jornada_completa(jornada: int = None, n: int = 2_000_000,
             "arbitro": r.get("arbitro", "Sin asignar"),
             "resultado_sim": r,
             "apuestas": apuestas,
+            "referencia": referencia_resultado(local, visit, r, tablas_calibracion=tablas_calibracion,
+                                               jornada=jornada, recomendadas=apuestas),
             "parlay": parlay,
         })
 
