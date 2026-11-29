@@ -221,10 +221,10 @@ PARTIDOS = [
     # 1 Guadalajara v 8 Pachuca, 2 Cruz Azul v 7 Leon, 3 America v 6
     # Monterrey, 4 Atlas v 5 Toluca. Ida de local el peor posicionado.
     # Árbitros J18: comunicado FMF 154/2026 (24/11), pasado por fer.
-    ('Toluca', 'Atlas', 18, 'Estadio Nemesio Diez', None, 'Guillermo Pacheco Larios'),
-    ('Monterrey', 'America', 18, 'Estadio BBVA', None, 'Victor Alfonso Caceres Hernandez'),
-    ('Pachuca', 'Guadalajara', 18, 'Estadio Hidalgo', None, 'Fernando Hernandez Gomez'),
-    ('Leon', 'Cruz Azul', 18, 'Estadio Nou Camp', None, 'Cesar Arturo Ramos Palazuelos'),
+    ('Toluca', 'Atlas', 18, 'Estadio Nemesio Diez', (2, 0), 'Guillermo Pacheco Larios'),
+    ('Monterrey', 'America', 18, 'Estadio BBVA', (0, 0), 'Victor Alfonso Caceres Hernandez'),
+    ('Pachuca', 'Guadalajara', 18, 'Estadio Hidalgo', (2, 1), 'Fernando Hernandez Gomez'),
+    ('Leon', 'Cruz Azul', 18, 'Estadio Nou Camp', (0, 4), 'Cesar Arturo Ramos Palazuelos'),
     ('Atlas', 'Toluca', 19, 'Estadio Jalisco', None, 'Jesus Rafael Lopez Valle'),
     ('America', 'Monterrey', 19, 'Estadio Banorte', None, 'Luis Enrique Santander Aguirre'),
     ('Guadalajara', 'Pachuca', 19, 'Estadio Akron', None, 'Daniel Quintero Huitron'),
@@ -956,6 +956,11 @@ DATOS_REALES_LIGAMX = {
     "Pumas UNAM_Monterrey":        {"am": 4,  "co": 8,  "ro": 2, "am_l": 2, "am_v": 2, "ro_l": 1, "ro_v": 1},  # 2 PUM + 2 MON | 6 PUM + 2 MON | 1 PUM + 1 MON roja
     "Tigres_America":              {"am": 6,  "co": 12, "ro": 0, "am_l": 2, "am_v": 4, "ro_l": 0, "ro_v": 0},  # 2 TIG + 4 AME | 7 TIG + 5 AME
     "Guadalajara_Cruz Azul":       {"am": 5,  "co": 8,  "ro": 0, "am_l": 1, "am_v": 4, "ro_l": 0, "ro_v": 0},  # 1 GDL + 4 CAZ | 3 GDL + 5 CAZ
+    # J18 · cuartos ida (texto Sofascore pegado por fer 2026-11-28; rojas que no aparecen = 0)
+    "Toluca_Atlas_J18":            {"am": 3,  "co": 12, "ro": 0, "am_l": 2, "am_v": 1, "ro_l": 0, "ro_v": 0},  # 2 TOL + 1 ATS | 7 TOL + 5 ATS
+    "Monterrey_America_J18":       {"am": 6,  "co": 15, "ro": 1, "am_l": 0, "am_v": 6, "ro_l": 1, "ro_v": 0},  # 0 MON + 6 AME | 3 MON + 12 AME | 1 MON + 0 AME roja
+    "Pachuca_Guadalajara_J18":     {"am": 8,  "co": 7,  "ro": 1, "am_l": 4, "am_v": 4, "ro_l": 1, "ro_v": 0},  # 4 PAC + 4 GDL | 6 PAC + 1 GDL | 1 PAC + 0 GDL roja
+    "Leon_Cruz Azul_J18":          {"am": 3,  "co": 9,  "ro": 0, "am_l": 1, "am_v": 2, "ro_l": 0, "ro_v": 0},  # 1 LEO + 2 CAZ | 5 LEO + 4 CAZ
 }
 
 # ─────────────────────────────────────────────────────────────────────────
