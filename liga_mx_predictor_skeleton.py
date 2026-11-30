@@ -1014,6 +1014,46 @@ def es_liguilla(jornada) -> bool:
     return jornada is not None and jornada > JORNADAS_FASE_REGULAR
 
 
+# Partidos de vuelta: el local es el MEJOR sembrado (ver
+# liga_mx_algoritmo._jugar_serie_ida_vuelta()). Global empatado: en
+# cuartos y semis avanza el mejor sembrado (el local de la vuelta); en la
+# final hay tiempos extra y penales.
+JORNADAS_VUELTA_LIGUILLA = (19, 21, 23)
+JORNADA_FINAL_VUELTA = 23
+
+
+def serie_ida_vuelta(local, visit, jornada, partidos=None):
+    """Para un partido de VUELTA de Liguilla cuya ida ya se jugó, devuelve
+    {"ida_local": goles en la ida del local de la vuelta,
+     "ida_visit": goles en la ida del visitante de la vuelta,
+     "es_final": bool}. None si no es vuelta o la ida no tiene resultado.
+    La ida es el mismo cruce con localía invertida en jornada - 1."""
+    if jornada not in JORNADAS_VUELTA_LIGUILLA:
+        return None
+    ida = buscar_partido(visit, local, jornada - 1, partidos=partidos)
+    if not ida or ida[4] is None:
+        return None
+    goles_local_ida, goles_visit_ida = ida[4]   # en la ida jugó de local `visit`
+    return {"ida_local": goles_visit_ida, "ida_visit": goles_local_ida,
+            "es_final": jornada == JORNADA_FINAL_VUELTA}
+
+
+def clasificado_serie(local, visit, jornada, gh, ga, partidos=None):
+    """Quién avanza con la vuelta terminada gh-ga. None si no hay serie
+    o si es la final con global empatado (se define en tiempos extra y
+    penales, que no están en PARTIDOS)."""
+    serie = serie_ida_vuelta(local, visit, jornada, partidos=partidos)
+    if serie is None:
+        return None
+    global_local = serie["ida_local"] + gh
+    global_visit = serie["ida_visit"] + ga
+    if global_local > global_visit:
+        return local
+    if global_visit > global_local:
+        return visit
+    return None if serie["es_final"] else local
+
+
 def nombre_jornada(jornada) -> str:
     """"Jornada 5" o "Cuartos de final · ida"."""
     return RONDAS_LIGUILLA.get(jornada, f"Jornada {jornada}")

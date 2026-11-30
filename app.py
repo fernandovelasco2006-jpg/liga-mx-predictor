@@ -11,7 +11,7 @@ from liga_mx_predictor_skeleton import (
 )
 from liga_mx_algoritmo import (
     calcular_lambdas, simular_temporada, simular_temporada_montecarlo,
-    simular_partido, analizar_apuestas, armar_parlay, tabla_actual_real,
+    simular_partido, analizar_apuestas, armar_parlay, tabla_actual_real, referencia_resultado,
     ALTITUD_UMBRAL, BONUS_ALTITUD_LOCAL, FACTOR_FATIGA_LEAGUES_CUP,
     PROMEDIO_LIGA_AMARILLAS, PROMEDIO_LIGA_ROJAS,
     ELO_BASE, ELO_ACTUALIZADO, resumen_movimiento_elo, n_partidos_procesados,
@@ -229,6 +229,27 @@ def _badge_no_apostable(ap: dict) -> str:
     if not ap.get("no_apostable"):
         return ""
     return '<div class="no-apostable-badge">⚠️ Sin cuota real disponible</div>'
+
+
+def _html_referencia(refs: list) -> str:
+    """
+    Fila "📊 Otras lecturas (menos de 80%)" con Doble Oportunidad, DNB y
+    Clasifica (ver liga_mx_algoritmo.referencia_resultado()): % ya
+    calibrado, aunque no pase el umbral. Decisión explícita del usuario:
+    se muestran aparte, no entran al parlay y no se guardan.
+    """
+    if not refs:
+        return ""
+    items = "".join(
+        f'<span style="margin-right:0.9rem;white-space:nowrap"><span style="color:#6b9b7d">{ref["mercado"]}:</span> '
+        f'<span style="color:#c9d6cd">{ref["seleccion"]}</span> '
+        f'<b style="color:#8fbfa0">{ref["confianza"]:.0f}%</b></span>'
+        for ref in refs
+    )
+    return (f'<div style="font-size:0.66rem;color:#8fbfa0;margin:0.4rem 0 0.2rem;padding:0.4rem 0.6rem;'
+            f'border:1px dashed #1f4a2e;border-radius:8px;line-height:1.7">'
+            f'<span style="font-size:0.55rem;letter-spacing:2px;color:#6b9b7d">📊 OTRAS LECTURAS · MENOS DE 80%</span><br>'
+            f'{items}</div>')
 
 if "historial_apuestas_sesion" not in st.session_state:
     st.session_state["historial_apuestas_sesion"] = []
@@ -536,7 +557,7 @@ if partidos_hoy_global:
             sugs_hoy = analizar_apuestas(local, visit, r_hoy, mercados_suspendidos=_mercados_suspendidos_cached(),
                                           cuotas=_cuota_partido(local, visit),
                                           cuotas_totales=_cuotas_totales_partido(local, visit),
-                                          tablas_calibracion=_tablas_calibracion_cached())
+                                          tablas_calibracion=_tablas_calibracion_cached(), jornada=jornada)
             _registrar_apuestas_sesion(local, visit, jornada, sugs_hoy, r=r_hoy, resultado_real=None)
             sugs_alta_hoy = [s for s in sugs_hoy if s["nivel"] == "ALTA"]
             if not sugs_alta_hoy:
@@ -820,7 +841,7 @@ with tab_pred:
             sugs = analizar_apuestas(local, visit, r, mercados_suspendidos=_mercados_suspendidos_cached(),
                                       cuotas=_cuota_partido(local, visit),
                                       cuotas_totales=_cuotas_totales_partido(local, visit),
-                                      tablas_calibracion=_tablas_calibracion_cached())
+                                      tablas_calibracion=_tablas_calibracion_cached(), jornada=jornada)
             _registrar_apuestas_sesion(local, visit, jornada, sugs, r=r, resultado_real=resultado_real)
             if sugs:
                 st.markdown('<div style="font-family:\'Bebas Neue\',sans-serif;font-size:1.3rem;'
@@ -852,6 +873,9 @@ with tab_pred:
                     )
             else:
                 st.info("Sin señales claras de apuesta para este partido — modelo conservador.")
+            st.markdown(_html_referencia(referencia_resultado(
+                local, visit, r, tablas_calibracion=_tablas_calibracion_cached(),
+                jornada=jornada, recomendadas=sugs)), unsafe_allow_html=True)
 
     # ─────────────────────────────────────────────────────────────────
     # Resultado de "Simular Jornada" — a todo el ancho del tab, debajo
@@ -932,6 +956,7 @@ with tab_pred:
                             )
             else:
                 st.caption("Sin señales de confianza para este partido.")
+            st.markdown(_html_referencia(p.get("referencia", [])), unsafe_allow_html=True)
             if p["parlay"]:
                 st.markdown(
                     f'<div class="parlay-card" style="padding:0.5rem 0.8rem"><span style="font-size:0.55rem;'
