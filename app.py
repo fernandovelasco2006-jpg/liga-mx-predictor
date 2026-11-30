@@ -1832,19 +1832,39 @@ with tab_tabla:
         st.caption("🟩 Los primeros 8 lugares clasifican a la Liguilla (en la proyección)")
 
         st.markdown("### 🏆 Liguilla simulada (con la tabla de arriba)")
+        st.caption(
+            "Los partidos ya jugados usan el marcador real (✅); solo se simula lo pendiente (🎲). "
+            "Cada serie se decide por global ida + vuelta; en cuartos y semis, con global empatado "
+            "avanza el mejor de la tabla, y en la final hay tiempos extra y penales. Es UNA corrida "
+            "al azar: para probabilidades usa la simulación de todo el torneo de abajo."
+        )
         liguilla = resultado_temp["liguilla"]
+
+        def _render_serie(serie):
+            ganador = serie["ganador"]
+            nota = {"posicion": " (avanza por posición en la tabla)",
+                    "penales": " (tiempos extra / penales)"}.get(serie.get("definida_por"), "")
+            st.markdown(f"- {serie['marcador_global']} → **{flag(ganador)} {ganador}**{nota}")
+            partidos = serie.get("partidos")
+            if partidos:
+                detalle = " · ".join(
+                    f"{'Ida' if i == 0 else 'Vuelta'}: {p['texto']} {'✅' if p['real'] else '🎲'}"
+                    for i, p in enumerate(partidos)
+                )
+                st.caption(detalle)
+
         col_cf, col_sf, col_f = st.columns(3)
         with col_cf:
             st.markdown("**Cuartos de Final**")
             for serie in liguilla["cuartos"]:
-                st.markdown(f"- {serie['marcador_global']} → **{flag(serie['ganador'])} {serie['ganador']}**")
+                _render_serie(serie)
         with col_sf:
             st.markdown("**Semifinales**")
             for serie in liguilla["semis"]:
-                st.markdown(f"- {serie['marcador_global']} → **{flag(serie['ganador'])} {serie['ganador']}**")
+                _render_serie(serie)
         with col_f:
             st.markdown("**Final**")
-            st.markdown(f"- {liguilla['final']['marcador_global']}")
+            _render_serie(liguilla["final"])
             st.success(f"🏆 Campeón: {flag(liguilla['campeon'])} {liguilla['campeon']}")
 
     st.markdown("---")
@@ -1866,6 +1886,8 @@ with tab_tabla:
         mc = st.session_state["resultado_montecarlo"]
         df_mc = pd.DataFrame([
             {"": flag(eq), "Equipo": eq, "Prob. Liguilla (%)": mc["prob_liguilla"][eq],
+             "Prob. Semis (%)": mc.get("prob_semis", {}).get(eq, 0.0),
+             "Prob. Final (%)": mc.get("prob_final", {}).get(eq, 0.0),
              "Prob. Campeón (%)": mc["prob_campeon"][eq],
              "Posición promedio": mc["posicion_promedio"][eq]}
             for eq in EQUIPOS
@@ -1875,6 +1897,8 @@ with tab_tabla:
             df_mc, width="stretch", hide_index=True,
             column_config={
                 "Prob. Liguilla (%)": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%.1f%%"),
+                "Prob. Semis (%)": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%.1f%%"),
+                "Prob. Final (%)": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%.1f%%"),
                 "Prob. Campeón (%)": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%.1f%%"),
             },
         )
