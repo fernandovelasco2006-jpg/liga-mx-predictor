@@ -948,9 +948,19 @@ def tabla_actual_real() -> list:
     return _ordenar_tabla_con_empates(tabla), partidos_jugados
 
 
+def _partido_liguilla_real(equipo_A: str, equipo_B: str, jornada: int):
+    """Tupla de PARTIDOS de ese cruce en esa jornada de Liguilla (en
+    cualquier orden local/visita), o None si todavía no está cargado."""
+    for p in PARTIDOS:
+        if p[2] == jornada and {p[0], p[1]} == {equipo_A, equipo_B}:
+            return p
+    return None
+
+
 def _jugar_serie_ida_vuelta(equipo_A: str, equipo_B: str, seed_A: int, seed_B: int, rng=None,
                              peso_elo: float = 1.0, peso_altitud: float = 1.0,
-                             peso_arbitro: float = 1.0, es_final: bool = False) -> dict:
+                             peso_arbitro: float = 1.0, es_final: bool = False,
+                             jornada_ida: int = None) -> dict:
     """
     Serie a ida y vuelta. El peor posicionado (seed más alto/número más
     grande) juega la IDA de local; el mejor posicionado juega la VUELTA
@@ -959,6 +969,12 @@ def _jugar_serie_ida_vuelta(equipo_A: str, equipo_B: str, seed_A: int, seed_B: i
     regular (cuartos y semis: sin gol de visitante ni tiempos extra).
     En la FINAL (es_final=True) el empate se define con tiempos extra y
     penales: se modela como volado 50/50 (sin ventaja para el mejor sembrado).
+
+    jornada_ida (opcional): jornada de la ida en PARTIDOS (18 cuartos,
+    20 semis, 22 final). Si se pasa, cada partido de la serie que ya está
+    cargado en PARTIDOS usa su local/visita y, si ya se jugó, su
+    resultado REAL; solo se simula lo que falta. Sin jornada_ida se
+    simula todo (comportamiento anterior).
     """
     if seed_A < seed_B:
         mejor, peor = equipo_A, equipo_B
@@ -966,12 +982,25 @@ def _jugar_serie_ida_vuelta(equipo_A: str, equipo_B: str, seed_A: int, seed_B: i
         mejor, peor = equipo_B, equipo_A
 
     kwargs = dict(peso_elo=peso_elo, peso_altitud=peso_altitud, peso_arbitro=peso_arbitro)
-    gh1, ga1 = _jugar_partido(peor, mejor, rng, **kwargs)     # ida: local el peor posicionado
-    gh2, ga2 = _jugar_partido(mejor, peor, rng, **kwargs)     # vuelta: local el mejor posicionado
+    goles = {mejor: 0, peor: 0}
+    partidos = []
+    # ida: local el peor posicionado · vuelta: local el mejor posicionado
+    for i, (local_def, visita_def) in enumerate(((peor, mejor), (mejor, peor))):
+        fila = None if jornada_ida is None else _partido_liguilla_real(mejor, peor, jornada_ida + i)
+        local, visita = (fila[0], fila[1]) if fila else (local_def, visita_def)
+        if fila and fila[4] is not None:
+            gh, ga = fila[4]
+            real = True
+        else:
+            gh, ga = _jugar_partido(local, visita, rng, **kwargs)
+            real = False
+        goles[local] += gh
+        goles[visita] += ga
+        partidos.append({"local": local, "visita": visita, "gl": gh, "gv": ga, "real": real,
+                         "texto": f"{local} {gh}-{ga} {visita}"})
 
-    goles_mejor = ga1 + gh2
-    goles_peor = gh1 + ga2
-
+    goles_mejor, goles_peor = goles[mejor], goles[peor]
+    definida_por = "global"
     if goles_mejor > goles_peor:
         ganador = mejor
     elif goles_peor > goles_mejor:
@@ -979,14 +1008,20 @@ def _jugar_serie_ida_vuelta(equipo_A: str, equipo_B: str, seed_A: int, seed_B: i
     else:
         if es_final:
             ganador = mejor if rng.random() < 0.5 else peor  # extra time + penales
+            definida_por = "penales"
         else:
             ganador = mejor  # empate global -> avanza el mejor posicionado
+            definida_por = "posicion"
 
     return {
         "equipo_A": equipo_A, "equipo_B": equipo_B,
-        "ida": f"{peor} {gh1}-{ga1} {mejor}",
-        "vuelta": f"{mejor} {gh2}-{ga2} {peor}",
+        "mejor": mejor, "peor": peor,
+        "ida": partidos[0]["texto"],
+        "vuelta": partidos[1]["texto"],
+        "partidos": partidos,
+        "real": all(p["real"] for p in partidos),
         "marcador_global": f"{mejor} {goles_mejor}-{goles_peor} {peor}",
+        "definida_por": definida_por,
         "ganador": ganador,
     }
 
@@ -997,6 +1032,9 @@ def simular_temporada(rng=None,
                        peso_arbitro: float = 1.0) -> dict:
     """
     Simula la fase regular completa (17 jornadas) + Liguilla completa.
+    Todo partido que ya tiene resultado en PARTIDOS (fase regular o
+    Liguilla, J18+) usa el marcador REAL; solo se simula lo pendiente.
+    Las series de Liguilla se deciden por marcador global ida+vuelta.
 
     peso_elo, peso_altitud, peso_arbitro: se pasan directo a
     calcular_lambdas() en cada partido — pensados para conectarse a
@@ -1041,7 +1079,7 @@ def simular_temporada(rng=None,
         (top8[3]["equipo"], top8[4]["equipo"]),
     ]
     cuartos = [
-        _jugar_serie_ida_vuelta(a, b, seed[a], seed[b], rng, **kwargs)
+        _jugar_serie_ida_vuelta(a, b, seed[a], seed[b], rng, jornada_ida=18, **kwargs)
         for a, b in pares_cuartos
     ]
 
@@ -1053,14 +1091,15 @@ def simular_temporada(rng=None,
         (avanzan_ordenados[1], avanzan_ordenados[2]),
     ]
     semis = [
-        _jugar_serie_ida_vuelta(a, b, seed[a], seed[b], rng, **kwargs)
+        _jugar_serie_ida_vuelta(a, b, seed[a], seed[b], rng, jornada_ida=20, **kwargs)
         for a, b in pares_semis
     ]
 
     # -- Final -------------------------------------------------------
     finalistas = [s["ganador"] for s in semis]
     final = _jugar_serie_ida_vuelta(finalistas[0], finalistas[1],
-                                     seed[finalistas[0]], seed[finalistas[1]], rng, es_final=True, **kwargs)
+                                     seed[finalistas[0]], seed[finalistas[1]], rng, es_final=True,
+                                     jornada_ida=22, **kwargs)
 
     return {
         "tabla_final": tabla_final,
@@ -1088,6 +1127,8 @@ def simular_temporada_montecarlo(n: int = 1000,
     rng = np.random.default_rng()
     conteo_liguilla = defaultdict(int)
     conteo_campeon = defaultdict(int)
+    conteo_semis = defaultdict(int)
+    conteo_final = defaultdict(int)
     suma_posicion = defaultdict(int)
 
     for _ in range(n):
@@ -1099,10 +1140,16 @@ def simular_temporada_montecarlo(n: int = 1000,
         for fila in resultado["tabla_final"]:
             suma_posicion[fila["equipo"]] += fila["posicion"]
         conteo_campeon[resultado["liguilla"]["campeon"]] += 1
+        for serie in resultado["liguilla"]["cuartos"]:
+            conteo_semis[serie["ganador"]] += 1
+        for serie in resultado["liguilla"]["semis"]:
+            conteo_final[serie["ganador"]] += 1
 
     return {
         "prob_liguilla": {eq: round(conteo_liguilla[eq] / n * 100, 1) for eq in EQUIPOS},
         "prob_campeon": {eq: round(conteo_campeon.get(eq, 0) / n * 100, 1) for eq in EQUIPOS},
+        "prob_semis": {eq: round(conteo_semis.get(eq, 0) / n * 100, 1) for eq in EQUIPOS},
+        "prob_final": {eq: round(conteo_final.get(eq, 0) / n * 100, 1) for eq in EQUIPOS},
         "posicion_promedio": {eq: round(suma_posicion[eq] / n, 1) for eq in EQUIPOS},
     }
 
