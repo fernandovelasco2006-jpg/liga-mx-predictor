@@ -230,11 +230,11 @@ PARTIDOS = [
     ('Guadalajara', 'Pachuca', 19, 'Estadio Akron', (4, 1), 'Daniel Quintero Huitron'),
     ('Cruz Azul', 'Leon', 19, 'Estadio Banorte', (2, 2), 'Adonai Escobedo Gonzalez'),
     # Semifinales (reclasificación): 1 Guadalajara v 6 Monterrey, 2 Cruz Azul
-    # v 5 Toluca. Ida de local el peor posicionado. Sin árbitros todavía.
-    ('Toluca', 'Cruz Azul', 20, 'Estadio Nemesio Diez', (2, 1), None),
-    ('Monterrey', 'Guadalajara', 20, 'Estadio BBVA', (0, 0), None),
-    ('Cruz Azul', 'Toluca', 21, 'Estadio Banorte', None, None),
-    ('Guadalajara', 'Monterrey', 21, 'Estadio Akron', None, None),
+    # v 5 Toluca. Ida de local el peor posicionado. Árbitros: designaciones FMF (capturas de fer, 2026-12-04).
+    ('Toluca', 'Cruz Azul', 20, 'Estadio Nemesio Diez', (2, 1), 'Victor Alfonso Caceres Hernandez'),
+    ('Monterrey', 'Guadalajara', 20, 'Estadio BBVA', (0, 0), 'Cesar Arturo Ramos Palazuelos'),
+    ('Cruz Azul', 'Toluca', 21, 'Estadio Banorte', None, 'Luis Enrique Santander Aguirre'),
+    ('Guadalajara', 'Monterrey', 21, 'Estadio Akron', None, 'Fernando Hernandez Gomez'),
 ]
 
 # ─────────────────────────────────────────────────────────────────────────
