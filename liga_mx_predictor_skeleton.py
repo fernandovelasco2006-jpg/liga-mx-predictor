@@ -228,7 +228,7 @@ PARTIDOS = [
     ('Atlas', 'Toluca', 19, 'Estadio Jalisco', (2, 2), 'Jesus Rafael Lopez Valle'),
     ('America', 'Monterrey', 19, 'Estadio Banorte', (0, 2), 'Luis Enrique Santander Aguirre'),
     ('Guadalajara', 'Pachuca', 19, 'Estadio Akron', (4, 1), 'Daniel Quintero Huitron'),
-    ('Cruz Azul', 'Leon', 19, 'Estadio Banorte', None, 'Adonai Escobedo Gonzalez'),
+    ('Cruz Azul', 'Leon', 19, 'Estadio Banorte', (2, 2), 'Adonai Escobedo Gonzalez'),
 ]
 
 # ─────────────────────────────────────────────────────────────────────────
@@ -965,6 +965,7 @@ DATOS_REALES_LIGAMX = {
     "Atlas_Toluca_J19":            {"am": 3,  "co": 20, "ro": 0, "am_l": 1, "am_v": 2, "ro_l": 0, "ro_v": 0},  # 1 ATS + 2 TOL | 10 ATS + 10 TOL
     "America_Monterrey_J19":       {"am": 4,  "co": 11, "ro": 1, "am_l": 2, "am_v": 2, "ro_l": 1, "ro_v": 0},  # 2 AME + 2 MON | 4 AME + 7 MON | 1 AME + 0 MON roja
     "Guadalajara_Pachuca_J19":     {"am": 7,  "co": 9,  "ro": 0, "am_l": 5, "am_v": 2, "ro_l": 0, "ro_v": 0},  # 5 GDL + 2 PAC | 3 GDL + 6 PAC
+    "Cruz Azul_Leon_J19":          {"am": 2,  "co": 11, "ro": 1, "am_l": 1, "am_v": 1, "ro_l": 0, "ro_v": 1},  # 1 CAZ + 1 LEO | 8 CAZ + 3 LEO | 0 CAZ + 1 LEO roja
 }
 
 # ─────────────────────────────────────────────────────────────────────────
