@@ -229,6 +229,12 @@ PARTIDOS = [
     ('America', 'Monterrey', 19, 'Estadio Banorte', (0, 2), 'Luis Enrique Santander Aguirre'),
     ('Guadalajara', 'Pachuca', 19, 'Estadio Akron', (4, 1), 'Daniel Quintero Huitron'),
     ('Cruz Azul', 'Leon', 19, 'Estadio Banorte', (2, 2), 'Adonai Escobedo Gonzalez'),
+    # Semifinales (reclasificación): 1 Guadalajara v 6 Monterrey, 2 Cruz Azul
+    # v 5 Toluca. Ida de local el peor posicionado. Sin árbitros todavía.
+    ('Toluca', 'Cruz Azul', 20, 'Estadio Nemesio Diez', (2, 1), None),
+    ('Monterrey', 'Guadalajara', 20, 'Estadio BBVA', (0, 0), None),
+    ('Cruz Azul', 'Toluca', 21, 'Estadio Banorte', None, None),
+    ('Guadalajara', 'Monterrey', 21, 'Estadio Akron', None, None),
 ]
 
 # ─────────────────────────────────────────────────────────────────────────
@@ -398,6 +404,10 @@ HORARIOS_PARTIDO = {
     ('America', 'Monterrey', 19): '2026-11-28 21:10',
     ('Guadalajara', 'Pachuca', 19): '2026-11-29 19:07',
     ('Cruz Azul', 'Leon', 19): '2026-11-29 21:00',
+    ('Toluca', 'Cruz Azul', 20): '2026-12-02 20:00',
+    ('Monterrey', 'Guadalajara', 20): '2026-12-03 21:00',
+    ('Cruz Azul', 'Toluca', 21): '2026-12-05 21:00',
+    ('Guadalajara', 'Monterrey', 21): '2026-12-06 20:07',
 }
 
 # ─────────────────────────────────────────────────────────────────────────
@@ -966,6 +976,9 @@ DATOS_REALES_LIGAMX = {
     "America_Monterrey_J19":       {"am": 4,  "co": 11, "ro": 1, "am_l": 2, "am_v": 2, "ro_l": 1, "ro_v": 0},  # 2 AME + 2 MON | 4 AME + 7 MON | 1 AME + 0 MON roja
     "Guadalajara_Pachuca_J19":     {"am": 7,  "co": 9,  "ro": 0, "am_l": 5, "am_v": 2, "ro_l": 0, "ro_v": 0},  # 5 GDL + 2 PAC | 3 GDL + 6 PAC
     "Cruz Azul_Leon_J19":          {"am": 2,  "co": 11, "ro": 1, "am_l": 1, "am_v": 1, "ro_l": 0, "ro_v": 1},  # 1 CAZ + 1 LEO | 8 CAZ + 3 LEO | 0 CAZ + 1 LEO roja
+    # J20 · semis ida (texto Sofascore pegado por fer 2026-12-03; rojas que no aparecen = 0)
+    "Toluca_Cruz Azul_J20":        {"am": 8,  "co": 4,  "ro": 0, "am_l": 5, "am_v": 3, "ro_l": 0, "ro_v": 0},  # 5 TOL + 3 CAZ | 3 TOL + 1 CAZ
+    "Monterrey_Guadalajara_J20":   {"am": 5,  "co": 11, "ro": 0, "am_l": 3, "am_v": 2, "ro_l": 0, "ro_v": 0},  # 3 MON + 2 GDL | 6 MON + 5 GDL
 }
 
 # ─────────────────────────────────────────────────────────────────────────
