@@ -236,9 +236,9 @@ PARTIDOS = [
     ('Cruz Azul', 'Toluca', 21, 'Estadio Banorte', (2, 0), 'Luis Enrique Santander Aguirre'),
     ('Guadalajara', 'Monterrey', 21, 'Estadio Akron', (1, 1), 'Fernando Hernandez Gomez'),
     # Final: 1 Guadalajara v 2 Cruz Azul. Ida de local el peor posicionado.
-    # Árbitros de la final aún sin cargar (falta designación FMF).
+    # Árbitro J23: designación FMF (captura de fer, 2026-12-12). J22 sin árbitro confirmado.
     ('Cruz Azul', 'Guadalajara', 22, 'Estadio Banorte', (2, 1), None),
-    ('Guadalajara', 'Cruz Azul', 23, 'Estadio Akron', None, None),
+    ('Guadalajara', 'Cruz Azul', 23, 'Estadio Akron', None, 'Cesar Arturo Ramos Palazuelos'),
 ]
 
 # ─────────────────────────────────────────────────────────────────────────
