@@ -413,7 +413,7 @@ HORARIOS_PARTIDO = {
     ('Cruz Azul', 'Toluca', 21): '2026-12-05 21:00',
     ('Guadalajara', 'Monterrey', 21): '2026-12-06 20:07',
     ('Cruz Azul', 'Guadalajara', 22): '2026-12-10 20:00',
-    # ('Guadalajara', 'Cruz Azul', 23): horario de la final de vuelta pendiente
+    ('Guadalajara', 'Cruz Azul', 23): '2026-12-13 20:07',
 }
 
 # ─────────────────────────────────────────────────────────────────────────
