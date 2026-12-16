@@ -964,7 +964,7 @@ DATOS_REALES_LIGAMX = {
     "Queretaro_Puebla":            {"am": 6,  "co": 9,  "ro": 0, "am_l": 3, "am_v": 3, "ro_l": 0, "ro_v": 0},  # 3 QRO + 3 PUE | 9 QRO + 0 PUE
     "Leon_Guadalajara":            {"am": 3,  "co": 8,  "ro": 1, "am_l": 2, "am_v": 1, "ro_l": 1, "ro_v": 0},  # 2 LEO + 1 GDL | 2 LEO + 6 GDL | 1 LEO + 0 GDL roja
     # J7 rezagado (14/11)
-    "Queretaro_Monterrey":         {"am": 7,  "co": 10, "ro": 0, "am_l": 4, "am_v": 3, "ro_l": 0, "ro_v": 0},  # 4 QRO + 3 MON | 4 QRO + 6 MON
+    "Queretaro_Monterrey":         {"am": 7,  "co": 10, "ro": 2, "am_l": 4, "am_v": 3, "ro_l": 2, "ro_v": 0},  # 4 QRO + 3 MON | 4 QRO + 6 MON | 2 QRO + 0 MON rojas (QRO terminó con 9; total de rojas QRO en Sofascore = 3, pasado por fer 2026-12-16)
     # J17 (texto Sofascore pegado por fer 2026-11-24; rojas que no aparecen = 0)
     "Puebla_Atletico San Luis":    {"am": 2,  "co": 9,  "ro": 0, "am_l": 1, "am_v": 1, "ro_l": 0, "ro_v": 0},  # 1 PUE + 1 ASL | 2 PUE + 7 ASL
     "Tijuana_Atlante":             {"am": 7,  "co": 14, "ro": 0, "am_l": 3, "am_v": 4, "ro_l": 0, "ro_v": 0},  # 3 TIJ + 4 ATL | 5 TIJ + 9 ATL
