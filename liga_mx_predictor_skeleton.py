@@ -1029,6 +1029,15 @@ DATOS_REALES_LIGAMX = {
 # que se va a predecir) o, si ya se jugaron todos, el más reciente.
 JORNADAS_FASE_REGULAR = 17
 
+# Definición real de una final empatada en el global (tiempo extra y penales).
+# Clave: (local, visita, jornada) del partido de VUELTA, igual que en PARTIDOS;
+# goles como (local, visita). PARTIDOS guarda solo el marcador a 90 minutos.
+DEFINICION_FINAL_REAL = {
+    # Apertura 2026: GDL 1-0 CAZ a 90' (global 2-2); prórroga 1-1 (global 3-3);
+    # penales 4-5, Cruz Azul campeón (datos de fer, 2026-12-16).
+    ('Guadalajara', 'Cruz Azul', 23): {"tiempo_extra": (1, 1), "penales": (4, 5)},
+}
+
 RONDAS_LIGUILLA = {
     18: "Cuartos de final · ida",
     19: "Cuartos de final · vuelta",

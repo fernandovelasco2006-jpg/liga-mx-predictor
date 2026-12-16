@@ -17,7 +17,7 @@ from liga_mx_predictor_skeleton import (
     EQUIPOS, ELO, ALTITUD_EQUIPO, PARTIDOS, HORARIOS_PARTIDO,
     ARBITROS_LIGA_MX, ARBITRO_DEFAULT, ARBITROS_LIGA_MX_TRANSFERMARKT,
     FUERZA_ATAQUE_LOCAL, FUERZA_ATAQUE_VISITA, FUERZA_DEFENSA_LOCAL, FUERZA_DEFENSA_VISITA,
-    DATOS_REALES_LIGAMX,
+    DATOS_REALES_LIGAMX, DEFINICION_FINAL_REAL,
     JORNADAS_FASE_REGULAR, es_liguilla, buscar_partido, horario_partido, datos_reales_partido,
 )
 from liga_mx_elo_update import (
@@ -957,6 +957,17 @@ def _partido_liguilla_real(equipo_A: str, equipo_B: str, jornada: int):
     return None
 
 
+def _ganador_definicion_real(vuelta: dict, definicion: dict):
+    """Ganador real de una final empatada en el global, a partir del tiempo
+    extra y los penales de DEFINICION_FINAL_REAL (goles como (local, visita)
+    del partido de vuelta). None si los datos no deciden un ganador."""
+    for clave in ("tiempo_extra", "penales"):
+        marcador = definicion.get(clave)
+        if marcador and marcador[0] != marcador[1]:
+            return vuelta["local"] if marcador[0] > marcador[1] else vuelta["visita"]
+    return None
+
+
 def _jugar_serie_ida_vuelta(equipo_A: str, equipo_B: str, seed_A: int, seed_B: int, rng=None,
                              peso_elo: float = 1.0, peso_altitud: float = 1.0,
                              peso_arbitro: float = 1.0, es_final: bool = False,
@@ -968,7 +979,9 @@ def _jugar_serie_ida_vuelta(equipo_A: str, equipo_B: str, seed_A: int, seed_B: i
     global queda empatado, avanza el mejor posicionado de la fase
     regular (cuartos y semis: sin gol de visitante ni tiempos extra).
     En la FINAL (es_final=True) el empate se define con tiempos extra y
-    penales: se modela como volado 50/50 (sin ventaja para el mejor sembrado).
+    penales: se modela como volado 50/50 (sin ventaja para el mejor sembrado),
+    salvo que la vuelta ya se haya jugado y su tiempo extra / penales
+    reales estén en DEFINICION_FINAL_REAL: entonces gana quien ganó de verdad.
 
     jornada_ida (opcional): jornada de la ida en PARTIDOS (18 cuartos,
     20 semis, 22 final). Si se pasa, cada partido de la serie que ya está
@@ -1001,13 +1014,21 @@ def _jugar_serie_ida_vuelta(equipo_A: str, equipo_B: str, seed_A: int, seed_B: i
 
     goles_mejor, goles_peor = goles[mejor], goles[peor]
     definida_por = "global"
+    definicion = None
     if goles_mejor > goles_peor:
         ganador = mejor
     elif goles_peor > goles_mejor:
         ganador = peor
     else:
         if es_final:
-            ganador = mejor if rng.random() < 0.5 else peor  # extra time + penales
+            vuelta = partidos[1]
+            definicion = (DEFINICION_FINAL_REAL.get((vuelta["local"], vuelta["visita"], jornada_ida + 1))
+                          if jornada_ida is not None and vuelta["real"] else None)
+            ganador = _ganador_definicion_real(vuelta, definicion) if definicion else None
+            if ganador is None:
+                if rng is None:
+                    rng = np.random.default_rng()
+                ganador = mejor if rng.random() < 0.5 else peor  # extra time + penales
             definida_por = "penales"
         else:
             ganador = mejor  # empate global -> avanza el mejor posicionado
@@ -1022,6 +1043,7 @@ def _jugar_serie_ida_vuelta(equipo_A: str, equipo_B: str, seed_A: int, seed_B: i
         "real": all(p["real"] for p in partidos),
         "marcador_global": f"{mejor} {goles_mejor}-{goles_peor} {peor}",
         "definida_por": definida_por,
+        "definicion_real": definicion,
         "ganador": ganador,
     }
 

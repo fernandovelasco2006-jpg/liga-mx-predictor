@@ -1844,6 +1844,17 @@ with tab_tabla:
             ganador = serie["ganador"]
             nota = {"posicion": " (avanza por posición en la tabla)",
                     "penales": " (tiempos extra / penales)"}.get(serie.get("definida_por"), "")
+            definicion = serie.get("definicion_real")
+            if definicion and serie.get("partidos"):
+                vuelta = serie["partidos"][-1]
+                te, pen = definicion.get("tiempo_extra"), definicion.get("penales")
+                partes = []
+                if te:
+                    partes.append(f"tiempo extra {te[0]}-{te[1]}")
+                if pen:
+                    partes.append(f"penales {pen[0]}-{pen[1]}")
+                if partes:
+                    nota = f" (vuelta {vuelta['local']}-{vuelta['visita']}: {', '.join(partes)} ✅)"
             st.markdown(f"- {serie['marcador_global']} → **{flag(ganador)} {ganador}**{nota}")
             partidos = serie.get("partidos")
             if partidos:
