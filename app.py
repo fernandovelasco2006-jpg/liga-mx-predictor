@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 from liga_mx_predictor_skeleton import (
     EQUIPOS, ALTITUD_EQUIPO, PARTIDOS, HORARIOS_PARTIDO, ARBITROS_LIGA_MX,
     horario_partido, datos_reales_partido, nombre_jornada, nombre_jornada_corto, es_liguilla,
-    ARBITRO_DEFAULT, CORNERS_EQUIPO, DATOS_REALES_LIGAMX,
+    ARBITRO_DEFAULT, CORNERS_EQUIPO, DATOS_REALES_LIGAMX, TORNEO_ACTUAL, TORNEO_LEGADO, NOMBRE_TORNEO,
 )
 from liga_mx_algoritmo import (
     calcular_lambdas, simular_temporada, simular_temporada_montecarlo,
@@ -82,7 +82,7 @@ VISION_DISPONIBLE = VISION_MODULO_DISPONIBLE and bool(ANTHROPIC_API_KEY)
 SUPABASE_DISPONIBLE = SUPABASE_MODULO_DISPONIBLE and SUPABASE_URL and SUPABASE_KEY
 
 st.set_page_config(
-    page_title="Liga MX · Apertura 2026 · Predictor",
+    page_title=f"Liga MX · {NOMBRE_TORNEO} · Predictor",
     page_icon="⚽",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -989,7 +989,11 @@ with tab_pred:
                     ok_guardado = guardar_parlay_diario(
                         SUPABASE_URL, SUPABASE_KEY, hoy,
                         selecciones_super_parlay, super_parlay["prob_combinada"],
-                        id_personalizado=f"superparlay_jornada_{resultado_jornada['jornada']}",
+                        # Con el torneo en el id (salvo el Apertura 2026, cuyas filas ya
+                        # existían) para que la J1 de un torneo no pise la del anterior.
+                        id_personalizado=("superparlay_jornada_"
+                                          + ("" if TORNEO_ACTUAL == TORNEO_LEGADO else f"{TORNEO_ACTUAL}_")
+                                          + f"{resultado_jornada['jornada']}"),
                     )
                     st.session_state["ultimo_error_guardado"] = None if ok_guardado else \
                         f"guardar_parlay_diario() devolvió False para superparlay_jornada_{resultado_jornada['jornada']}"
@@ -1009,7 +1013,7 @@ with tab_pred:
 # ─────────────────────────────────────────────────────────────────────────
 with tab_res:
     st.markdown("#### Resultados registrados")
-    st.caption("Partidos ya disputados del Apertura 2026, del más reciente al más viejo · 🟨 amarillas · 🚩 córners · 🟥 rojas (totales del partido).")
+    st.caption(f"Partidos ya disputados del {NOMBRE_TORNEO}, del más reciente al más viejo · 🟨 amarillas · 🚩 córners · 🟥 rojas (totales del partido).")
     jugados = [p for p in PARTIDOS if p[4] is not None]
     if not jugados:
         st.info("Aún no hay resultados registrados.")
@@ -1609,7 +1613,7 @@ with tab_parlays:
                 for p in historial_parlays_real:
                     pid = str(p.get("id", ""))
                     if pid.startswith("superparlay_jornada_"):
-                        etiqueta_p = f'🏆 Super Parlay Jornada {pid.replace("superparlay_jornada_", "")}'
+                        etiqueta_p = f'🏆 Super Parlay Jornada {pid.split("_")[-1]}'
                     elif pid.startswith("parlay_partido_"):
                         etiqueta_p = f'⚽ Parlay de partido · {p.get("fecha","")}'
                     else:
@@ -2065,7 +2069,7 @@ with tab_info:
 
     n_jugados_salud = n_partidos_procesados(PARTIDOS)
     st.markdown(
-        f'<div class="model-note">📅 <b>Datos actualizados:</b> {n_jugados_salud} partidos del Apertura 2026 '
+        f'<div class="model-note">📅 <b>Datos actualizados:</b> {n_jugados_salud} partidos del {NOMBRE_TORNEO} '
         f'cargados con resultado real · Árbitros: Sofascore + Transfermarkt (temporada 25/26, consultada '
         f'31/ago/2026) + desempeño real del Apertura en vivo · Cuotas: The Odds API '
         f'{"(conectado)" if CUOTAS_MODULO_DISPONIBLE and ODDS_API_KEY else "(no configurado)"} · '

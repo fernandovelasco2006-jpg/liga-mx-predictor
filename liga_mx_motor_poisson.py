@@ -23,8 +23,10 @@ CÓMO EVITA EL RUIDO
   - Shrinkage (penalización ridge, REGULARIZACION): ataque/defensa se
     jalan hacia 0 (= promedio de liga); un equipo necesita evidencia de
     varios partidos para separarse del resto.
-  - Clausura 2026 como prior con PESO_CLAUSURA (0.6 por partido).
-  - Decaimiento temporal: un partido del Apertura pesa
+  - Torneos anteriores como prior, con peso fijo por partido según su
+    antigüedad (PESOS_TORNEOS_ANTERIORES: 0.6 el último, 0.3 el
+    penúltimo). En el Apertura 2026 el prior era solo el Clausura 2026.
+  - Decaimiento temporal: un partido del torneo actual pesa
     exp(-DECAIMIENTO_POR_JORNADA × jornadas de antigüedad).
 
 Solo numpy (sin scipy, que no está en requirements.txt). El ajuste toma
@@ -38,7 +40,38 @@ from liga_mx_backtesting import CLAUSURA_2026_PARTIDOS
 # ── Parámetros (no se afinaron contra el Apertura: se eligió el centro
 # de una rejilla donde todos los valores daban resultados parecidos) ──
 REGULARIZACION = 5.0
-PESO_CLAUSURA = 0.6
+# Peso por partido de los torneos anteriores, del más reciente al más
+# viejo; los que no alcanzan peso no entran. 0.6 es el valor con el que
+# se midió el Apertura 2026 (rejilla 0.3/0.6/1.0: log-loss 1.084-1.086,
+# prácticamente igual). El 0.3 del penúltimo torneo es un supuesto: no
+# hay forma de medirlo hasta que avance el Clausura 2027.
+PESOS_TORNEOS_ANTERIORES = (0.6, 0.3)
+PESO_CLAUSURA = PESOS_TORNEOS_ANTERIORES[0]  # nombre anterior, por compatibilidad
+
+
+def _historial_torneos() -> list:
+    """[(clave, [(local, visita, gh, ga), ...])] de los torneos terminados,
+    del más reciente al más viejo."""
+    from liga_mx_historico import TORNEOS
+    lista = [(clave, [(p[0], p[1], p[4][0], p[4][1]) for p in t["partidos"] if p[4] is not None])
+             for clave, t in TORNEOS.items()]
+    lista.reverse()  # TORNEOS va del más viejo al más nuevo
+    lista.append(("C2026", [(h, v, g[0], g[1]) for h, v, _j, g in CLAUSURA_2026_PARTIDOS]))
+    return lista
+
+
+def torneos_prior(torneo_actual: str = None) -> list:
+    """[(clave, partidos, peso)] de los torneos que sirven de prior para
+    torneo_actual: los terminados ANTES que él, con PESOS_TORNEOS_ANTERIORES.
+    Mientras el skeleton siga en el Apertura 2026, el prior es solo el
+    Clausura 2026 con peso 0.6 (igual que antes de este cambio)."""
+    if torneo_actual is None:
+        from liga_mx_predictor_skeleton import TORNEO_ACTUAL as torneo_actual
+    historial = _historial_torneos()
+    claves = [c for c, _p in historial]
+    if torneo_actual in claves:
+        historial = historial[claves.index(torneo_actual) + 1:]
+    return [(c, p, peso) for (c, p), peso in zip(historial, PESOS_TORNEOS_ANTERIORES)]
 DECAIMIENTO_POR_JORNADA = 0.05
 ITERACIONES = 4000
 TASA_APRENDIZAJE = 0.05
@@ -48,8 +81,8 @@ RHO_DEFAULT = -0.13  # Dixon & Coles (1997); solo si no hay datos
 
 def datos_entrenamiento(partidos: list, jornada_objetivo: int = None) -> list:
     """
-    [(local, visita, gh, ga, peso), ...] con el Clausura 2026 completo
-    (peso PESO_CLAUSURA) más los partidos del Apertura que ya tienen
+    [(local, visita, gh, ga, peso), ...] con los torneos anteriores
+    (torneos_prior(), peso fijo) más los partidos del torneo actual que ya tienen
     resultado en `partidos` (tuplas de PARTIDOS), con decaimiento según
     su distancia a `jornada_objetivo` (por defecto, la última jornada con
     resultados + 1).
@@ -57,7 +90,8 @@ def datos_entrenamiento(partidos: list, jornada_objetivo: int = None) -> list:
     jugados = [p for p in partidos if p[4] is not None]
     if jornada_objetivo is None:
         jornada_objetivo = max((p[2] for p in jugados), default=0) + 1
-    filas = [(h, v, g[0], g[1], PESO_CLAUSURA) for h, v, _j, g in CLAUSURA_2026_PARTIDOS]
+    filas = [(h, v, gh, ga, peso) for _c, partidos_prior, peso in torneos_prior()
+             for h, v, gh, ga in partidos_prior]
     for local, visit, jornada, _est, (gh, ga), _arb in jugados:
         antiguedad = max(jornada_objetivo - jornada, 0)
         filas.append((local, visit, gh, ga, math.exp(-DECAIMIENTO_POR_JORNADA * antiguedad)))

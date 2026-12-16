@@ -30,6 +30,13 @@ Cuando el usuario pegue una página de Sofascore (o texto con resultado de un pa
 
 **Nunca hardcodear un `sport_key`, promedio de árbitro, o nombre de equipo sin confirmarlo con una fuente real** — mejor dejar un placeholder documentado que adivinar.
 
+## Cambio de torneo
+
+- `TORNEO_ACTUAL` / `NOMBRE_TORNEO` en el skeleton dicen qué torneo hay en `PARTIDOS` ("A2026" = Apertura 2026, "C2027" = Clausura 2027). Cada fila nueva de Supabase guarda `torneo`, y los ids llevan el prefijo del torneo (salvo el A2026, cuyas filas ya existían). Filas sin `torneo` cuentan como `TORNEO_LEGADO` ("A2026"); usar `torneo_de_fila()`.
+- Una fila de otro torneo nunca se resuelve con resultados del actual (`_resultado_y_datos(..., torneo)`), y su "¿se guardó antes del partido?" se juzga con el horario de su torneo (`liga_mx_historico.TORNEOS`). Calibración, sesgo y mercados suspendidos sí usan todos los torneos.
+- Torneos terminados: congelados en `liga_mx_historico.py`; son el prior del motor (`torneos_prior()`: 0.6 el último, 0.3 el penúltimo).
+- Pasos para arrancar un torneo: correr `migracion_torneo.sql` (una vez), cambiar `TORNEO_ACTUAL`/`NOMBRE_TORNEO`, cargar el calendario nuevo en `PARTIDOS` (resultados y árbitros en `None`), vaciar `HORARIOS_PARTIDO`/`DATOS_REALES_LIGAMX`/`DEFINICION_FINAL_REAL`, y poner `ELO` y `TARJETAS_EQUIPO_LIGAMX` con lo que imprime `python3 liga_mx_cambio_torneo.py <torneo terminado>`.
+
 ## Convenciones de nombres (importante, causa bugs si se ignora)
 
 - Nombres de equipo internos SIN acentos: `America`, `Queretaro`, `Leon`, `Atletico San Luis`, `FC Juarez`, `Atlante` (no "Atlante FC"), `Pumas UNAM` (no solo "Pumas").
