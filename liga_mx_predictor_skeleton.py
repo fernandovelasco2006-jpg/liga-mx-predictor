@@ -236,9 +236,12 @@ PARTIDOS = [
     ('Cruz Azul', 'Toluca', 21, 'Estadio Banorte', (2, 0), 'Luis Enrique Santander Aguirre'),
     ('Guadalajara', 'Monterrey', 21, 'Estadio Akron', (1, 1), 'Fernando Hernandez Gomez'),
     # Final: 1 Guadalajara v 2 Cruz Azul. Ida de local el peor posicionado.
-    # Árbitro J23: designación FMF (captura de fer, 2026-12-12). J22 sin árbitro confirmado.
-    ('Cruz Azul', 'Guadalajara', 22, 'Estadio Banorte', (2, 1), None),
-    ('Guadalajara', 'Cruz Azul', 23, 'Estadio Akron', None, 'Cesar Arturo Ramos Palazuelos'),
+    # Árbitros: J23 designación FMF (captura de fer, 2026-12-12); J22 confirmado por
+    # TUDN/Claro Sports (dato de fer, 2026-12-16).
+    # J23: resultado a 90 minutos (global 2-2). Tiempo extra 1-1 (vuelta
+    # 2-1 tras 120', global 3-3) y Cruz Azul campeón 5-4 en penales (bicampeón).
+    ('Cruz Azul', 'Guadalajara', 22, 'Estadio Banorte', (2, 1), 'Victor Alfonso Caceres Hernandez'),
+    ('Guadalajara', 'Cruz Azul', 23, 'Estadio Akron', (1, 0), 'Cesar Arturo Ramos Palazuelos'),
 ]
 
 # ─────────────────────────────────────────────────────────────────────────
@@ -989,6 +992,8 @@ DATOS_REALES_LIGAMX = {
     "Cruz Azul_Toluca_J21":        {"am": 5,  "co": 3,  "ro": 0, "am_l": 3, "am_v": 2, "ro_l": 0, "ro_v": 0},  # 3 CAZ + 2 TOL | 1 CAZ + 2 TOL
     "Guadalajara_Monterrey_J21":   {"am": 7,  "co": 9,  "ro": 2, "am_l": 3, "am_v": 4, "ro_l": 0, "ro_v": 2},  # 3 GDL + 4 MON | 7 GDL + 2 MON | 0 GDL + 2 MON rojas
     "Cruz Azul_Guadalajara_J22":   {"am": 6,  "co": 10, "ro": 1, "am_l": 1, "am_v": 5, "ro_l": 0, "ro_v": 1},  # 1 CAZ + 5 GDL | 8 CAZ + 2 GDL | 0 CAZ + 1 GDL roja
+    # J23 · final vuelta (datos de fer 2026-12-16, Marca/BeSoccer; totales del partido incluyendo tiempo extra)
+    "Guadalajara_Cruz Azul_J23":   {"am": 6,  "co": 15, "ro": 0, "am_l": 2, "am_v": 4, "ro_l": 0, "ro_v": 0},  # 2 GDL + 4 CAZ | 11 GDL + 4 CAZ
 }
 
 # ─────────────────────────────────────────────────────────────────────────
