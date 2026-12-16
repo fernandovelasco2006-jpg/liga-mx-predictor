@@ -50,6 +50,12 @@ API_BASE = "https://sports.bzzoiro.com/api/v2"
 LEAGUE_ID_APERTURA = 19
 LEAGUE_ID_CLAUSURA = 20
 
+
+def league_id_torneo_actual() -> int:
+    """19 si el skeleton está en un Apertura ("A2026"), 20 en un Clausura ("C2027")."""
+    from liga_mx_predictor_skeleton import TORNEO_ACTUAL
+    return LEAGUE_ID_CLAUSURA if TORNEO_ACTUAL.startswith("C") else LEAGUE_ID_APERTURA
+
 # ─────────────────────────────────────────────────────────────────────────
 # MAPA DE NOMBRES — BSD puede usar nombres distintos a los que ya
 # tenemos en EQUIPOS (liga_mx_predictor_skeleton.py). Igual criterio que

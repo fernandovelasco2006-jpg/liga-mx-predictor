@@ -7,7 +7,8 @@ proyecto de Supabase separado, para no mezclar datos.
 import requests
 from datetime import datetime, timezone, timedelta
 from liga_mx_predictor_skeleton import (DATOS_REALES_LIGAMX, HORARIOS_PARTIDO, buscar_partido,
-                                        horario_partido, datos_reales_partido)
+                                        horario_partido, datos_reales_partido, TORNEO_ACTUAL,
+                                        TORNEO_LEGADO, torneo_de_fila, horario_de_torneo)
 
 # Import opcional — liga_mx_algoritmo.py importa cosas del skeleton pero
 # no de este módulo, así que no hay dependencia circular real; se deja
@@ -39,7 +40,7 @@ TZ_MX = timezone(timedelta(hours=-6))
 # migración todavía no se corrió en Supabase, PostgREST rechaza la fila
 # completa por traer una columna desconocida; _enviar() reintenta sin
 # ellas para no perder el guardado.
-COLUMNAS_NUEVAS = ("version_modelo", "confianza_cruda")
+COLUMNAS_NUEVAS = ("version_modelo", "confianza_cruda", "torneo")
 
 
 def _enviar(metodo: str, url: str, key: str, tabla: str, payload: dict, params: dict = None):
@@ -55,12 +56,17 @@ def _enviar(metodo: str, url: str, key: str, tabla: str, payload: dict, params: 
     return resp
 
 
-def inicio_partido(local: str, visit: str, jornada=None):
+def inicio_partido(local: str, visit: str, jornada=None, torneo: str = None):
     """datetime de arranque según HORARIOS_PARTIDO (hora del centro de
     México), o None si no hay horario cargado. Con jornada para no
     confundir un partido de Liguilla con el mismo cruce de la fase
-    regular (ver horario_partido() en el skeleton)."""
-    horario = horario_partido(local, visit, _a_int(jornada))
+    regular (ver horario_partido() en el skeleton). Con torneo de una
+    fila vieja, se busca en el horario de ese torneo (liga_mx_historico),
+    no en el calendario actual."""
+    if torneo is not None and torneo != TORNEO_ACTUAL:
+        horario = horario_de_torneo(local, visit, _a_int(jornada), torneo)
+    else:
+        horario = horario_partido(local, visit, _a_int(jornada))
     if not horario:
         return None
     try:
@@ -82,11 +88,15 @@ def _mapa_resultados(partidos_jugados) -> dict:
     return {(local, visit, jornada): res for local, visit, jornada, estadio, res, arb in partidos_jugados}
 
 
-def _resultado_y_datos(mapa: dict, local, visit, jornada=None):
+def _resultado_y_datos(mapa: dict, local, visit, jornada=None, torneo: str = None):
     """(resultado, datos_reales) del partido de una fila guardada. Sin
     jornada (filas viejas) se toma el partido pendiente de ese cruce o el
     último jugado, así una apuesta de Liguilla nunca se resuelve con el
-    resultado del mismo cruce en la fase regular."""
+    resultado del mismo cruce en la fase regular. Una fila de otro
+    torneo (torneo = torneo_de_fila(fila)) nunca se resuelve con
+    resultados del torneo actual: la J1 de uno no es la J1 del otro."""
+    if torneo is not None and torneo != TORNEO_ACTUAL:
+        return None, {}
     jornada = _a_int(jornada)
     if jornada is None:
         p = buscar_partido(local, visit)
@@ -110,7 +120,8 @@ def es_fila_pre_partido(fila: dict) -> bool:
     Esas filas no sirven para medir ni para calibrar. Sin horario o sin
     fecha de guardado no hay forma de saberlo y la fila se conserva.
     """
-    inicio = inicio_partido(fila.get("local"), fila.get("visitante"), fila.get("jornada"))
+    inicio = inicio_partido(fila.get("local"), fila.get("visitante"), fila.get("jornada"),
+                            torneo_de_fila(fila))
     guardada = fila.get("guardada_en")
     if inicio is None or not guardada:
         return True
@@ -138,8 +149,15 @@ def _headers(key: str, prefer: str = "return=minimal") -> dict:
     }
 
 
+def _prefijo_torneo() -> str:
+    """"" para el Apertura 2026 (sus filas ya existen con ids sin torneo)
+    y "C2027_" etc. después, para que la J1 de un torneo no pise la del
+    anterior."""
+    return "" if TORNEO_ACTUAL == TORNEO_LEGADO else f"{TORNEO_ACTUAL}_"
+
+
 def _id_prediccion(local: str, visit: str, jornada: int) -> str:
-    return f"pred_{local}_{visit}_J{jornada}".replace(" ", "_")
+    return f"pred_{_prefijo_torneo()}{local}_{visit}_J{jornada}".replace(" ", "_")
 
 
 def _id_apuesta(local: str, visit: str, jornada: int, mercado: str, seleccion: str) -> str:
@@ -161,7 +179,7 @@ def _id_apuesta(local: str, visit: str, jornada: int, mercado: str, seleccion: s
     import hashlib
     contenido = f"{mercado}|{seleccion}".lower().strip()
     hash_corto = hashlib.md5(contenido.encode()).hexdigest()[:8]
-    return f"ap_{local}_{visit}_J{jornada}_{hash_corto}".replace(" ", "_")
+    return f"ap_{_prefijo_torneo()}{local}_{visit}_J{jornada}_{hash_corto}".replace(" ", "_")
 
 
 def guardar_prediccion(url: str, key: str, local: str, visit: str, jornada: int,
@@ -183,7 +201,7 @@ def guardar_prediccion(url: str, key: str, local: str, visit: str, jornada: int,
 
     payload = {
         "id": _id_prediccion(local, visit, jornada),
-        "local": local, "visitante": visit, "jornada": jornada,
+        "local": local, "visitante": visit, "jornada": jornada, "torneo": TORNEO_ACTUAL,
         "fecha_partido": ahora.strftime("%Y-%m-%d"),
         "guardada_en": ahora.strftime("%Y-%m-%d %H:%M"),
         "prob_local": round(r["prob_home"], 1),
@@ -253,7 +271,7 @@ def guardar_apuestas(url: str, key: str, local: str, visit: str, jornada: int,
                 es_nulo = True
         payload = {
             "id": _id_apuesta(local, visit, jornada, s["mercado"], s["seleccion"]),
-            "local": local, "visitante": visit, "jornada": jornada,
+            "local": local, "visitante": visit, "jornada": jornada, "torneo": TORNEO_ACTUAL,
             "fecha_partido": ahora.strftime("%Y-%m-%d"),
             "guardada_en": ahora.strftime("%Y-%m-%d %H:%M"),
             "mercado": s["mercado"],
@@ -993,7 +1011,10 @@ def evidencia_de_arranque(historial: list, evidencia_backtest: list, confianza_m
     """
     if not evidencia_backtest:
         return []
-    jornadas_reales = [j for j in (_jornada_int(a) for a in de_version_actual(historial)) if j is not None]
+    # Solo filas del torneo actual: la evidencia del backtest es de este
+    # torneo, y una J14 del torneo pasado no dice nada de la J1 de este.
+    jornadas_reales = [j for j in (_jornada_int(a) for a in de_version_actual(historial)
+                                   if torneo_de_fila(a) == TORNEO_ACTUAL) if j is not None]
     corte = min(jornadas_reales) if jornadas_reales else float("inf")
     return [e for e in evidencia_backtest
             if (_jornada_int(e) or 0) < corte
@@ -1220,6 +1241,7 @@ def guardar_parlay_diario(url: str, key: str, fecha: str, selecciones: list, pro
         "prob_combinada": round(prob_combinada, 1),
         "n_partidos": len(selecciones),
         "resultado": "pendiente",
+        "torneo": TORNEO_ACTUAL,
     }
     try:
         chk = requests.get(
@@ -1229,7 +1251,7 @@ def guardar_parlay_diario(url: str, key: str, fecha: str, selecciones: list, pro
             timeout=5,
         )
         if chk.status_code == 200 and not chk.json():
-            requests.post(f"{url}/rest/v1/parlays_historial_ligamx", headers=_headers(key), json=payload, timeout=5)
+            _enviar("post", url, key, "parlays_historial_ligamx", payload)
             return True
         if chk.status_code == 200 and chk.json():
             # La fila ya existe (ej. se re-simuló la misma jornada) —
@@ -1300,9 +1322,10 @@ def guardar_apuesta_real(url: str, key: str, casa: str, fecha: str, tipo: str,
         "monto_apostado": monto_apostado,
         "resultado": "pendiente",
         "creado_en": ahora.strftime("%Y-%m-%d %H:%M"),
+        "torneo": TORNEO_ACTUAL,
     }
     try:
-        resp = requests.post(f"{url}/rest/v1/apuestas_reales_ligamx", headers=_headers(key), json=payload, timeout=5)
+        resp = _enviar("post", url, key, "apuestas_reales_ligamx", payload)
         return apuesta_id if resp.status_code in (200, 201) else None
     except Exception:
         return None
@@ -1597,7 +1620,7 @@ def actualizar_aciertos_pendientes(url: str, key: str, partidos_jugados: list) -
         resp = requests.get(
             f"{url}/rest/v1/predicciones_ligamx",
             headers=_headers(key, prefer=""),
-            params={"select": "id,local,visitante,jornada", "goles_local": "is.null", "limit": 200},
+            params={"select": "*", "goles_local": "is.null", "limit": 200},
             timeout=10,
         )
         pendientes_pred = resp.json() if resp.status_code == 200 else []
@@ -1606,7 +1629,7 @@ def actualizar_aciertos_pendientes(url: str, key: str, partidos_jugados: list) -
 
     for pred in pendientes_pred:
         resultado, _ = _resultado_y_datos(mapa_resultados, pred.get("local"), pred.get("visitante"),
-                                          pred.get("jornada"))
+                                          pred.get("jornada"), torneo_de_fila(pred))
         if resultado is None:
             continue
         gh, ga = resultado
@@ -1637,7 +1660,7 @@ def actualizar_aciertos_pendientes(url: str, key: str, partidos_jugados: list) -
 
     for ap in pendientes_ap:
         resultado, datos = _resultado_y_datos(mapa_resultados, ap.get("local"), ap.get("visitante"),
-                                              ap.get("jornada"))
+                                              ap.get("jornada"), torneo_de_fila(ap))
         if resultado is None:
             continue  # el partido AÚN no se ha jugado — sigue pendiente de verdad
         gh, ga = resultado
@@ -1732,7 +1755,7 @@ def actualizar_parlays_pendientes(url: str, key: str, partidos_jugados: list) ->
         estados = []
         for sel in selecciones:
             resultado, datos = _resultado_y_datos(mapa_resultados, sel.get("local"), sel.get("visitante"),
-                                                  sel.get("jornada"))
+                                                  sel.get("jornada"), torneo_de_fila(parlay))
             if resultado is None:
                 estados.append(None)  # el partido aún no se ha jugado — sigue pendiente de verdad
                 continue
@@ -1742,7 +1765,8 @@ def actualizar_parlays_pendientes(url: str, key: str, partidos_jugados: list) ->
             estados.append(acierto)
 
         todos_los_partidos_jugados = all(
-            _resultado_y_datos(mapa_resultados, s.get("local"), s.get("visitante"), s.get("jornada"))[0] is not None
+            _resultado_y_datos(mapa_resultados, s.get("local"), s.get("visitante"), s.get("jornada"),
+                               torneo_de_fila(parlay))[0] is not None
             for s in selecciones
         )
 
@@ -1852,7 +1876,7 @@ def actualizar_apuestas_reales_pendientes(url: str, key: str, partidos_jugados: 
                 estados.append(None)  # selección vieja sin local/visitante separados — no se puede evaluar
                 continue
             resultado_partido, datos = _resultado_y_datos(mapa_resultados, local_sel, visit_sel,
-                                                          sel.get("jornada"))
+                                                          sel.get("jornada"), torneo_de_fila(apuesta))
             if resultado_partido is None:
                 estados.append(None)  # el partido AÚN no se ha jugado — sigue pendiente de verdad
                 continue
@@ -1868,7 +1892,8 @@ def actualizar_apuestas_reales_pendientes(url: str, key: str, partidos_jugados: 
                 hay_reembolso = True
 
         todos_los_partidos_jugados = all(
-            _resultado_y_datos(mapa_resultados, s.get("local"), s.get("visitante"), s.get("jornada"))[0] is not None
+            _resultado_y_datos(mapa_resultados, s.get("local"), s.get("visitante"), s.get("jornada"),
+                               torneo_de_fila(apuesta))[0] is not None
             for s in selecciones if s.get("local") and s.get("visitante")
         )
 
@@ -1991,7 +2016,8 @@ def guardar_jornada_completa(url: str, key: str, resultado_simulacion: dict) -> 
 
     actualizadas = 0
     for ap in pendientes:
-        resultado, datos = _resultado_y_datos(mapa_resultados, ap["local"], ap["visitante"], ap.get("jornada"))
+        resultado, datos = _resultado_y_datos(mapa_resultados, ap["local"], ap["visitante"], ap.get("jornada"),
+                                              torneo_de_fila(ap))
         if resultado is None:
             continue
         gh, ga = resultado

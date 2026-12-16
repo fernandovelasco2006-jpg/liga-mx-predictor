@@ -6,6 +6,17 @@
 # mejores para agregación de estadísticas históricas puntuales.
 # ─────────────────────────────────────────────────────────────────────────
 
+# ─────────────────────────────────────────────────────────────────────────
+# TORNEO ACTUAL — lo que hay en PARTIDOS / HORARIOS_PARTIDO /
+# DATOS_REALES_LIGAMX. Se guarda en la columna `torneo` de Supabase para
+# que la J1 de un torneo no se confunda con la J1 del anterior.
+# Al cambiar de torneo: copiar los datos del que terminó a
+# liga_mx_historico.py, cargar el calendario nuevo aquí y cambiar estas
+# dos constantes (clave "A2026" = Apertura 2026, "C2027" = Clausura 2027).
+# ─────────────────────────────────────────────────────────────────────────
+TORNEO_ACTUAL = "A2026"
+NOMBRE_TORNEO = "Apertura 2026"
+
 # 18 equipos confirmados para Apertura 2026 (Atlante regresa, reemplaza a Mazatlán)
 EQUIPOS = [
     "America", "Atlante", "Atlas", "Atletico San Luis", "Cruz Azul",
@@ -1102,3 +1113,37 @@ def clave_datos_reales(local, visit, jornada=None, partidos=None):
 def datos_reales_partido(local, visit, jornada=None, default=None, partidos=None):
     """Entrada de DATOS_REALES_LIGAMX (tarjetas/córners reales) del partido."""
     return DATOS_REALES_LIGAMX.get(clave_datos_reales(local, visit, jornada, partidos), default)
+
+
+# ─────────────────────────────────────────────────────────────────────────
+# FILAS DE OTROS TORNEOS (Supabase)
+# ─────────────────────────────────────────────────────────────────────────
+# Filas guardadas antes de la columna `torneo` son todas del Apertura 2026.
+TORNEO_LEGADO = "A2026"
+
+
+def torneo_de_fila(fila: dict) -> str:
+    """Clave de torneo de una fila de Supabase (las viejas no la traen)."""
+    return (fila or {}).get("torneo") or TORNEO_LEGADO
+
+
+def es_del_torneo_actual(fila: dict) -> bool:
+    return torneo_de_fila(fila) == TORNEO_ACTUAL
+
+
+def datos_de_torneo(torneo: str = None) -> dict:
+    """{"partidos", "horarios", "datos_reales"} del torneo pedido: el
+    actual sale de este archivo; uno terminado, de liga_mx_historico.
+    None si el torneo no se conoce."""
+    if torneo is None or torneo == TORNEO_ACTUAL:
+        return {"partidos": PARTIDOS, "horarios": HORARIOS_PARTIDO, "datos_reales": DATOS_REALES_LIGAMX}
+    from liga_mx_historico import TORNEOS
+    return TORNEOS.get(torneo)
+
+
+def horario_de_torneo(local, visit, jornada=None, torneo=None, default=None):
+    """horario_partido() para un partido de cualquier torneo."""
+    datos = datos_de_torneo(torneo)
+    if datos is None:
+        return default
+    return datos["horarios"].get(clave_horario(local, visit, jornada, datos["partidos"]), default)

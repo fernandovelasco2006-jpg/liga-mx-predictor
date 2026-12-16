@@ -56,7 +56,8 @@ import os
 import sys
 from datetime import datetime, timezone, timedelta
 
-from liga_mx_predictor_skeleton import PARTIDOS, HORARIOS_PARTIDO, horario_partido
+from liga_mx_predictor_skeleton import (PARTIDOS, HORARIOS_PARTIDO, horario_partido, TORNEO_ACTUAL,
+                                        torneo_de_fila)
 from liga_mx_algoritmo import simular_partido, analizar_apuestas, armar_parlay, detectar_jornada_actual
 
 TZ_MX = timezone(timedelta(hours=-6))
@@ -132,20 +133,23 @@ def partidos_listos_por_arbitro(ahora: datetime = None) -> dict:
 
 def arbitros_ya_guardados(url: str, key: str, jornada: int) -> dict:
     """{(local, visitante): arbitro} de las predicciones ya guardadas en
-    Supabase para esa jornada — sirve para no repetir un partido que ya
-    se analizó con el mismo árbitro."""
+    Supabase para esa jornada DEL TORNEO ACTUAL — sirve para no repetir
+    un partido que ya se analizó con el mismo árbitro. Sin el filtro de
+    torneo, la J1 del Clausura se daba por analizada con las filas de la
+    J1 del Apertura."""
     import requests
     from liga_mx_supabase import _headers
     try:
         resp = requests.get(
             f"{url}/rest/v1/predicciones_ligamx",
             headers=_headers(key, prefer=""),
-            params={"select": "local,visitante,arbitro", "jornada": f"eq.{jornada}"},
+            params={"select": "*", "jornada": f"eq.{jornada}"},
             timeout=10,
         )
         filas = resp.json() if resp.status_code == 200 else []
     except Exception:
         filas = []
+    filas = [f for f in filas if torneo_de_fila(f) == TORNEO_ACTUAL]
     return {(f["local"], f["visitante"]): f.get("arbitro") for f in filas}
 
 
@@ -186,7 +190,7 @@ def revisar_resultados_pendientes_via_api(bsd_api_key: str) -> dict:
     if not bsd_api_key:
         return None
     try:
-        from liga_mx_bsd import generar_actualizacion_pendiente, LEAGUE_ID_APERTURA
+        from liga_mx_bsd import generar_actualizacion_pendiente, league_id_torneo_actual
     except ImportError:
         _log("Aviso: liga_mx_bsd.py no disponible, se omite este paso")
         return None
@@ -196,7 +200,7 @@ def revisar_resultados_pendientes_via_api(bsd_api_key: str) -> dict:
         return None
 
     try:
-        actualizacion = generar_actualizacion_pendiente(bsd_api_key, jornada, LEAGUE_ID_APERTURA)
+        actualizacion = generar_actualizacion_pendiente(bsd_api_key, jornada, league_id_torneo_actual())
     except Exception as e:
         _log(f"Aviso: no se pudo consultar BSD ({e}) — se sigue sin este paso")
         return None
@@ -401,14 +405,33 @@ def reporte_retroalimentacion(historial: list) -> str:
         "| Jornada | Aciertos | Fallos | Nulas | Pendientes | Acierto |",
         "|---|---|---|---|---|---|",
     ]
+    # Por torneo y jornada: la J1 de un torneo no es la J1 del anterior.
     por_jornada = {}
     for a in historial:
-        por_jornada.setdefault(a.get("jornada"), []).append(a)
-    for jornada in sorted(por_jornada, key=lambda j: (j is None, j), reverse=True):
-        st = calcular_stats_apuestas(por_jornada[jornada])
+        por_jornada.setdefault((torneo_de_fila(a), a.get("jornada")), []).append(a)
+    varios_torneos = len({t for t, _j in por_jornada}) > 1
+
+    def _orden(clave):
+        torneo, j = clave
+        return (torneo == TORNEO_ACTUAL, torneo, j is not None, j or 0)
+
+    for torneo, jornada in sorted(por_jornada, key=_orden, reverse=True):
+        st = calcular_stats_apuestas(por_jornada[(torneo, jornada)])
         pct = f"{st['accuracy']:.0f}%" if st["total_evaluadas"] else "—"
-        lineas.append(f"| {jornada} | {st['aciertos']} | {st['fallos']} | {st['total_nulas']} | "
+        etiqueta = f"{torneo} J{jornada}" if varios_torneos else f"{jornada}"
+        lineas.append(f"| {etiqueta} | {st['aciertos']} | {st['fallos']} | {st['total_nulas']} | "
                       f"{st['total_pendientes']} | {pct} |")
+
+    # Por versión del motor: el total de arriba mezcla motores distintos.
+    por_version = {}
+    for a in historial:
+        por_version.setdefault(a.get("version_modelo") or "anterior a poisson-mle-v1", []).append(a)
+    if len(por_version) > 1:
+        lineas += ["", "| Motor | Aciertos | Fallos | Nulas | Acierto |", "|---|---|---|---|---|"]
+        for version in sorted(por_version):
+            st = calcular_stats_apuestas(por_version[version])
+            pct = f"{st['accuracy']:.1f}%" if st["total_evaluadas"] else "—"
+            lineas.append(f"| {version} | {st['aciertos']} | {st['fallos']} | {st['total_nulas']} | {pct} |")
 
     mercados = calcular_stats_por_mercado(historial, minimo_evaluadas=1)
     if mercados:
