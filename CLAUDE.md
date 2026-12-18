@@ -1,4 +1,4 @@
-# Liga MX · Apertura 2026 · Predictor
+# Liga MX · Clausura 2027 · Predictor
 
 Sistema de predicción de partidos y recomendación de apuestas para Liga MX, usando simulación Monte Carlo (Poisson + Dixon-Coles). Streamlit + Supabase. Mismo enfoque que un predictor previo del Mundial 2026 del mismo autor, adaptado a liga regular con Liguilla.
 
@@ -87,7 +87,7 @@ assert not at.exception, at.exception
 
 ## Estado de datos (actualizar aquí conforme avance la temporada)
 
-- Liguilla completa (J18–J23, 2026-12-13): Cruz Azul campeón (final GDL 1-0 CAZ a 90', global 2-2; tiempo extra 1-1 y penales 5-4 CAZ). En `PARTIDOS` se guarda el marcador a 90'; el tiempo extra y los penales reales van en `DEFINICION_FINAL_REAL` (clave de la vuelta), que `_jugar_serie_ida_vuelta()` usa en vez del volado 50/50.
-- Jornadas 1–17: completas (153 partidos con resultado y tarjetas/córners en `DATOS_REALES_LIGAMX`), incluida la J7 Queretaro vs Monterrey (rezagada, jugada 14/11, 0-1).
+- Torneo actual: **Clausura 2027** (`TORNEO_ACTUAL = "C2027"`, desde 2026-12-18). Calendario oficial cargado (153 partidos, J1 viernes 8/ene/2027, J17 7-9/may; Liguilla 12-30/may), sin resultados ni árbitros todavía. ELO y `TARJETAS_EQUIPO_LIGAMX` salen de la fase regular del Apertura 2026.
+- Apertura 2026 terminado y congelado en `liga_mx_historico.py` (Cruz Azul campeón: final GDL 1-0 CAZ a 90', global 2-2, TE 1-1, penales 5-4 CAZ). Migración `torneo` corrida en Supabase el 2026-12-18.
 - Análisis de jornada automático: `liga_mx_analisis_semanal.py` simula (10M por partido) y guarda las apuestas ALTA de una jornada **una sola vez, en cuanto todos sus partidos por jugarse tienen árbitro central** (rezagadas, partido por partido; si la FMF cambia un árbitro, ese partido se vuelve a simular). Antes marca aciertos/fallos/nulas de lo ya jugado y usa la retroalimentación del historial (mercados suspendidos, calibración isotónica, sesgo por equipo), igual que la app. Lo corren `arbitros_fmf.yml` (job `analisis`, tras cada revisión de la FMF) y `analisis_semanal.yml` (lunes 12:00 UTC, cada push a main que toque el skeleton, y a mano con `jornada`/`forzar`). Necesita en Secrets del repo `SUPABASE_URL_LIGAMX`, `SUPABASE_KEY_LIGAMX` y opcionalmente `WEATHER_API_KEY`, `BSD_API_KEY`, `ODDS_API_KEY`; sin Supabase no simula (salvo `--forzar`).
 - `ODDS_API_KEY` y `SUPABASE_URL_LIGAMX`/`SUPABASE_KEY_LIGAMX` van en Secrets de Streamlit Cloud, nunca hardcodeados ni pegados en el chat/commits.
