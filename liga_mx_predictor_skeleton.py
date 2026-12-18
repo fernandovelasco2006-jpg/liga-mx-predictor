@@ -68,7 +68,7 @@ ALTITUD_EQUIPO = {
 PARTIDOS = [
     # Jornada 1
     ('Atlante', 'Queretaro', 1, 'Estadio Banorte', None, None),
-    ('Atlas', 'Leon', 1, 'Estadio Jalisco', None, None),
+    ('Atlas', 'Leon', 1, 'Estadio Jalisco', None, 'Jesus Rafael Lopez Valle'),
     ('FC Juarez', 'Cruz Azul', 1, 'Estadio Olimpico Benito Juarez', None, None),
     ('Atletico San Luis', 'Pumas UNAM', 1, 'Estadio Libertad Financiera', None, None),
     ('Tigres', 'Santos Laguna', 1, 'Estadio Universitario', None, None),
