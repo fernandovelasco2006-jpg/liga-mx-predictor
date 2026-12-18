@@ -539,6 +539,60 @@ def _forma_real_liga_mx() -> dict:
 PROMEDIO_LIGA_AMARILLAS_BASE = 4.3
 PARTIDOS_PARA_TOPE_COMPLETO_LIGA = 50  # ~una jornada completa (9) x 5-6 jornadas
 
+# -------------------------------------------------------------------------
+# TORNEO ANTERIOR EN TARJETAS (dic/2026). Al arrancar un torneo nuevo,
+# DATOS_REALES_LIGAMX está vacío: sin esto, el promedio de liga volvía al
+# 4.3 del Clausura 2026 (el Apertura 2026 dio ~3.7) y cada árbitro volvía
+# a su ficha histórica, como si no hubiera pitado 17 jornadas. Ahora el
+# torneo anterior (liga_mx_historico) entra:
+#   - como base del promedio de liga (en lugar de 4.3), y
+#   - en el conteo por árbitro, cada partido con peso
+#     PESO_TORNEO_ANTERIOR_ARBITRO (el del torneo en curso pesa 1).
+# Mientras el torneo actual sea el Apertura 2026 no cambia nada: el
+# Clausura 2026 no tiene árbitro ni tarjetas por partido.
+# -------------------------------------------------------------------------
+PESO_TORNEO_ANTERIOR_ARBITRO = 0.5
+
+
+def _torneo_anterior_datos():
+    """{"partidos", "datos_reales"} del torneo terminado justo antes del
+    actual (liga_mx_historico), o None si no hay."""
+    from liga_mx_predictor_skeleton import TORNEO_ACTUAL
+    from liga_mx_historico import TORNEOS
+    claves = list(TORNEOS)  # del más viejo al más nuevo
+    if TORNEO_ACTUAL in claves:
+        claves = claves[:claves.index(TORNEO_ACTUAL)]
+    return TORNEOS[claves[-1]] if claves else None
+
+
+def _partidos_con_datos_reales(incluir_anterior: bool = True) -> list:
+    """[(arbitro, datos_reales, peso)] de los partidos jugados con dato de
+    tarjetas: los del torneo actual con peso 1 y, si incluir_anterior,
+    los del torneo anterior con PESO_TORNEO_ANTERIOR_ARBITRO."""
+    from liga_mx_predictor_skeleton import clave_datos_reales
+    filas = []
+    for local, visit, jornada, _estadio, resultado, arbitro in PARTIDOS:
+        if resultado is None:
+            continue
+        datos = datos_reales_partido(local, visit, jornada)
+        if datos:
+            filas.append((arbitro, datos, 1.0))
+    anterior = _torneo_anterior_datos() if incluir_anterior and PESO_TORNEO_ANTERIOR_ARBITRO > 0 else None
+    if anterior:
+        for local, visit, jornada, _estadio, resultado, arbitro in anterior["partidos"]:
+            if resultado is None:
+                continue
+            datos = anterior["datos_reales"].get(clave_datos_reales(local, visit, jornada, anterior["partidos"]))
+            if datos:
+                filas.append((arbitro, datos, PESO_TORNEO_ANTERIOR_ARBITRO))
+    return filas
+
+
+def _promedio_amarillas_torneo_anterior():
+    """Amarillas por partido reales del torneo anterior, o None."""
+    am = [d["am"] for arb, d, peso in _partidos_con_datos_reales() if peso < 1.0 and "am" in d]
+    return sum(am) / len(am) if am else None
+
 
 def _promedio_liga_amarillas_dinamico() -> float:
     """
@@ -559,12 +613,15 @@ def _promedio_liga_amarillas_dinamico() -> float:
         for datos in [datos_reales_partido(local, visit, jornada)]
         if datos and "am" in datos
     ]
+    # Base: el promedio real del torneo anterior si lo hay (ver
+    # _torneo_anterior_datos()); si no, el 4.3 del Clausura 2026.
+    base = _promedio_amarillas_torneo_anterior() or PROMEDIO_LIGA_AMARILLAS_BASE
     if not amarillas_reales:
-        return PROMEDIO_LIGA_AMARILLAS_BASE
+        return base
 
     promedio_apertura = sum(amarillas_reales) / len(amarillas_reales)
     peso_apertura = min(len(amarillas_reales) / PARTIDOS_PARA_TOPE_COMPLETO_LIGA, 1.0)
-    return (1 - peso_apertura) * PROMEDIO_LIGA_AMARILLAS_BASE + peso_apertura * promedio_apertura
+    return (1 - peso_apertura) * base + peso_apertura * promedio_apertura
 
 
 def _factores_de_partido(home_team: str, away_team: str, lam_home: float, lam_away: float,
@@ -1219,17 +1276,16 @@ def _rojas_reales_por_arbitro() -> dict:
     "ro" cargado en DATOS_REALES_LIGAMX; partidos con roja no confirmada
     todavía se omiten en vez de asumir 0.
     """
+    # Incluye el torneo anterior con peso PESO_TORNEO_ANTERIOR_ARBITRO
+    # (partidos "fraccionarios"), ver _partidos_con_datos_reales().
     conteo = {}
-    for local, visit, jornada, estadio, resultado, arbitro in PARTIDOS:
-        if resultado is None or not arbitro:
-            continue
-        datos = datos_reales_partido(local, visit, jornada)
-        if datos is None or "ro" not in datos:
+    for arbitro, datos, peso in _partidos_con_datos_reales():
+        if not arbitro or "ro" not in datos:
             continue
         if arbitro not in conteo:
             conteo[arbitro] = [0, 0]
-        conteo[arbitro][0] += datos["ro"]
-        conteo[arbitro][1] += 1
+        conteo[arbitro][0] += datos["ro"] * peso
+        conteo[arbitro][1] += peso
     return conteo
 
 
@@ -1258,16 +1314,13 @@ def _amarillas_reales_por_arbitro() -> dict:
     arbitro() pero con el campo "am" de DATOS_REALES_LIGAMX.
     """
     conteo = {}
-    for local, visit, jornada, estadio, resultado, arbitro in PARTIDOS:
-        if resultado is None or not arbitro:
-            continue
-        datos = datos_reales_partido(local, visit, jornada)
-        if datos is None or "am" not in datos:
+    for arbitro, datos, peso in _partidos_con_datos_reales():
+        if not arbitro or "am" not in datos:
             continue
         if arbitro not in conteo:
             conteo[arbitro] = [0, 0]
-        conteo[arbitro][0] += datos["am"]
-        conteo[arbitro][1] += 1
+        conteo[arbitro][0] += datos["am"] * peso
+        conteo[arbitro][1] += peso
     return conteo
 
 
